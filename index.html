@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Суфлёр</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Суфлёр">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#111;--dim:#6b6860;--panel:#f2f1ed;--line:#dcdad3;--acc:#f2b400}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#edit{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));max-width:900px;margin:0 auto}
+#edit header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#edit h1{font-size:32px;line-height:1.05;margin:0;font-weight:700;flex:1}
+#edit h1 span{color:var(--acc)}
+#txt{flex:1;width:100%;resize:none;background:#fafaf8;border:1px solid var(--line);border-radius:14px;padding:16px;font-size:17px;line-height:1.55;color:var(--ink)}
+#edit .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--dim);font-size:14px}
+#go{background:var(--acc);color:#111;border:0;font-weight:700;font-size:18px;padding:0 28px;min-height:52px}
+.ghost{background:transparent}
+</style>
+<section id="edit">
+  <header>
+    <h1>Суфлёр<span>.</span></h1>
+    <button id="go">▶ Читать</button>
+  </header>
+  <textarea id="txt" spellcheck="false" placeholder="Вставь сюда текст выступления…"></textarea>
+  <div class="row">
+    <span id="stat"></span>
+    <span style="flex:1"></span>
+    <button class="ghost" id="clear">Очистить</button>
+  </div>
+</section>
+
+<style>
+#prompt{position:fixed;inset:0;overflow:hidden;background:#fff;touch-action:none}
+#stage{position:absolute;inset:0;overflow:hidden}
+#text{position:absolute;left:0;right:0;margin:0 auto;will-change:transform;white-space:pre-wrap;overflow-wrap:break-word;font-weight:500;line-height:1.3;color:var(--ink)}
+#text p{margin:0 0 .6em}
+#guide{position:absolute;left:0;right:0;height:0;border-top:2px solid rgba(230,160,0,.7);pointer-events:none}
+#guide::before,#guide::after{content:"";position:absolute;top:-9px;border:8px solid transparent}
+#guide::before{left:4px;border-left:12px solid var(--acc)}
+#guide::after{right:4px;border-right:12px solid var(--acc)}
+#fadeT,#fadeB{position:absolute;left:0;right:0;height:18%;pointer-events:none}
+#fadeT{top:0;background:linear-gradient(#fff,rgba(255,255,255,0))}
+#fadeB{bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff)}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:30vmin;font-weight:700;color:var(--acc);pointer-events:none}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:10px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:rgba(250,250,248,.95);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;transition:opacity .3s,transform .3s}
+#bar.off{opacity:0;transform:translateY(100%);pointer-events:none}
+.ctl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
+.ctl b{color:var(--ink);font-weight:600;min-width:2.4em;text-align:center;font-size:15px}
+.ctl button{min-width:44px;padding:0;font-size:20px;line-height:1}
+#play{background:var(--acc);color:#111;border:0;font-weight:700;min-width:64px;font-size:20px}
+.sp{flex:1}
+#prog{position:absolute;top:0;left:0;height:3px;background:var(--acc);width:0}
+</style>
+<section id="prompt" class="hide">
+  <div id="stage">
+    <div id="text"></div>
+    <div id="guide"></div>
+    <div id="fadeT"></div><div id="fadeB"></div>
+    <div id="count" class="hide"></div>
+  </div>
+  <div id="prog"></div>
+  <div id="bar">
+    <button id="back" aria-label="К тексту">✎</button>
+    <button id="play" aria-label="Старт или пауза">▶</button>
+    <button id="top" aria-label="В начало">⤒</button>
+    <div class="ctl">Текст <button data-k="size" data-d="-1">−</button><b id="v-size"></b><button data-k="size" data-d="1">+</button></div>
+    <div class="ctl">Скорость <button data-k="speed" data-d="-1">−</button><b id="v-speed"></b><button data-k="speed" data-d="1">+</button></div>
+    <div class="ctl">Ширина <button data-k="width" data-d="-1">−</button><b id="v-width"></b><button data-k="width" data-d="1">+</button></div>
+    <div class="ctl">Строка <button data-k="line" data-d="-1">↑</button><b id="v-line"></b><button data-k="line" data-d="1">↓</button></div>
+    <span class="sp"></span>
+    <button id="guideBtn" aria-label="Линия чтения">―</button>
+    <button id="align" aria-label="Выравнивание">≡</button>
+    <button id="mirror" aria-label="Зеркально">⇋</button>
+    <button id="fs" aria-label="Во весь экран">⛶</button>
+    <button id="hidebar" aria-label="Скрыть панель">▾</button>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='prompter-v1';
+const SAMPLE=`Привет! Это пример текста — замени его своим.
+
+Нажми «Читать», и текст поплывёт вверх. Жёлтая линия — строка, на которой держишь взгляд. Поставь её поближе к камере.
+
+Тап по тексту — пауза или продолжить. Пальцем можно отмотать назад или вперёд.
+
+Размер текста, скорость и ширину колонки меняй кнопками внизу. Панель прячется во время чтения и появляется по тапу.
+
+Поверни телефон — текст перестроится под горизонтальный экран, место в тексте сохранится.`;
+const S={size:9,speed:4,width:8,line:2,align:'left',mirror:false,guide:true,text:SAMPLE};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const LIM={size:[1,20],speed:[1,15],width:[3,10],line:[1,8]};
+const txt=$('txt'),text=$('text'),guide=$('guide'),bar=$('bar');
+let pos=0,playing=false,last=0,hideT=0,wake=null;
+
+const fontPx=()=>{const m=Math.min(innerWidth,innerHeight);return Math.round(m*(0.045+S.size*0.009))};
+const lineY=()=>innerHeight*(0.08+S.line*0.08);
+const maxPos=()=>Math.max(0,text.scrollHeight-20);
+
+function stat(){const w=(txt.value.trim().match(/\S+/g)||[]).length;$('stat').textContent=w?`${w} слов · ~${Math.max(1,Math.round(w/130))} мин`:'Пусто'}
+txt.value=S.text;stat();
+txt.addEventListener('input',()=>{S.text=txt.value;save();stat()});
+$('clear').onclick=()=>{txt.value='';S.text='';save();stat();txt.focus()};
+
+function render(){
+  text.innerHTML='';
+  S.text.split(/\n\s*\n/).forEach(p=>{const el=document.createElement('p');el.textContent=p.trim();text.appendChild(el)});
+}
+function layout(keep=true){
+  const ratio=keep&&maxPos()?pos/maxPos():0;
+  text.style.fontSize=fontPx()+'px';
+  text.style.width=(S.width*10)+'%';
+  text.style.textAlign=S.align;
+  text.style.top=lineY()+'px';
+  text.style.paddingBottom=innerHeight+'px';
+  guide.style.top=(lineY()+fontPx()*0.65)+'px';
+  $('stage').style.transform=S.mirror?'scaleX(-1)':'';
+  pos=ratio*maxPos();
+  draw();
+  ['size','speed','width','line'].forEach(k=>$('v-'+k).textContent=S[k]);
+  $('mirror').style.borderColor=S.mirror?'var(--acc)':'';
+  guide.style.display=S.guide?'':'none';
+  $('guideBtn').style.borderColor=S.guide?'var(--acc)':'';
+}
+function draw(){
+  pos=Math.min(Math.max(pos,0),maxPos());
+  text.style.transform=`translateY(${-pos}px)`;
+  $('prog').style.width=(maxPos()?pos/(maxPos()-innerHeight*0.7||1)*100:0)+'%';
+}
+function tick(t){
+  if(!playing)return;
+  const dt=Math.min(.1,(t-last)/1000);last=t;
+  pos+=dt*fontPx()*S.speed*0.12;
+  draw();
+  if(pos>=maxPos()-innerHeight*0.6){pause();return}
+  requestAnimationFrame(tick);
+}
+async function lock(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}}
+function play(){
+  if(playing)return;
+  playing=true;$('play').textContent='❚❚';last=performance.now();
+  requestAnimationFrame(tick);lock();autohide();
+}
+function pause(){playing=false;$('play').textContent='▶';showBar(false)}
+function toggle(){playing?pause():countdown()}
+let cd=0;
+function countdown(){
+  if(cd)return;
+  const c=$('count');let n=3;c.textContent=n;c.classList.remove('hide');
+  cd=setInterval(()=>{n--;if(n>0){c.textContent=n}else{clearInterval(cd);cd=0;c.classList.add('hide');play()}},700);
+}
+function showBar(auto=true){bar.classList.remove('off');if(auto)autohide()}
+function autohide(){clearTimeout(hideT);hideT=setTimeout(()=>{if(playing)bar.classList.add('off')},2500)}
+
+$('go').onclick=()=>{
+  S.text=txt.value;save();
+  if(!S.text.trim()){txt.focus();return}
+  $('edit').classList.add('hide');$('prompt').classList.remove('hide');
+  render();pos=0;layout(false);showBar(false);lock();
+};
+$('back').onclick=()=>{pause();$('prompt').classList.add('hide');$('edit').classList.remove('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
+$('play').onclick=e=>{e.stopPropagation();toggle()};
+$('top').onclick=()=>{pause();pos=0;draw()};
+document.querySelectorAll('.ctl button').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();const k=b.dataset.k,[lo,hi]=LIM[k];
+  S[k]=Math.min(hi,Math.max(lo,S[k]+(+b.dataset.d)));save();layout();showBar(playing);
+});
+$('align').onclick=()=>{S.align=S.align==='left'?'center':'left';save();layout()};
+$('guideBtn').onclick=e=>{e.stopPropagation();S.guide=!S.guide;save();layout()};
+$('mirror').onclick=()=>{S.mirror=!S.mirror;save();layout()};
+$('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('prompt').requestFullscreen()}catch(e){$('fs').disabled=true}};
+bar.addEventListener('pointerdown',e=>e.stopPropagation());
+$('hidebar').onclick=e=>{e.stopPropagation();clearTimeout(hideT);bar.classList.add('off')};
+
+const stage=$('stage');let sy=0,sp=0,moved=false,wasPlaying=false;
+stage.addEventListener('pointerdown',e=>{sy=e.clientY;sp=pos;moved=false;wasPlaying=playing;stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!stage.hasPointerCapture(e.pointerId))return;const d=sy-e.clientY;if(Math.abs(d)>8){moved=true;if(playing){playing=false}pos=sp+d;draw()}});
+stage.addEventListener('pointerup',e=>{
+  if(!moved){if(bar.classList.contains('off')){showBar()}else toggle()}
+  else if(wasPlaying){play()}
+});
+addEventListener('wheel',e=>{if($('prompt').classList.contains('hide'))return;pos+=e.deltaY;draw()},{passive:true});
+addEventListener('keydown',e=>{
+  if($('prompt').classList.contains('hide'))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  else if(e.key==='ArrowUp'){S.speed=Math.min(15,S.speed+1);save();layout()}
+  else if(e.key==='ArrowDown'){S.speed=Math.max(1,S.speed-1);save();layout()}
+  else if(e.key==='Escape')$('back').click();
+});
+let rt=0;
+addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>layout(true),80)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('prompt').classList.contains('hide'))lock();else if(document.hidden)pause()});
+}
+</script>
+</body>
+</html>
