@@ -34,18 +34,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #edit .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--dim);font-size:14px}
 #go{background:var(--acc);color:#111;border:0;font-weight:700;font-size:18px;padding:0 28px;min-height:52px}
 .ghost{background:transparent}
+#edit .acts{display:flex;gap:8px;align-items:center}
+#edit .acts button{min-height:52px}
+#remoteBtn2{width:52px;padding:0;display:grid;place-items:center}
+#edit svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover){#edit .acts button:hover{background:#e7e5df}#edit #go:hover{background:#dba300}}
+@media (max-width:520px){#edit .acts{width:100%}#go{flex:1}}
 </style>
 <section id="edit">
   <header>
     <h1>Суфлёр<span>.</span></h1>
-    <button id="go">▶ Читать</button>
+    <div class="acts">
+      <button class="ghost" id="clear">Очистить</button>
+      <button id="remoteBtn2" aria-label="Пульт" title="Пульт"><svg viewBox="0 0 24 24"><path d="M10 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M7 5a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -14"/><path d="M12 3v2"/><path d="M10 15v.01"/><path d="M10 18v.01"/><path d="M14 18v.01"/><path d="M14 15v.01"/></svg></button>
+      <button id="go">▶ Читать</button>
+    </div>
   </header>
   <textarea id="txt" spellcheck="false" placeholder="Вставь сюда текст выступления…"></textarea>
   <div class="row">
     <span id="stat"></span>
     <span style="flex:1"></span>
-    <button class="ghost" id="clear">Очистить</button>
-    <button id="remoteBtn2">Пульт</button>
+
   </div>
 </section>
 
