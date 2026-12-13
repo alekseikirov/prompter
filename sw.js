@@ -1,6 +1,6 @@
 // Prompter — offline cache. Pages: network first (so updates arrive), cache as fallback.
 // Static files and fonts: cache first. The Prompter server (API, WebSocket) is never cached.
-const CACHE = 'prompter-v6';
+const CACHE = 'prompter-v7';
 const CORE = ['./', './index.html', './remote.html', './manifest.webmanifest', './config.js',
   './icon-192-round.png', './icon-512-round.png', './favicon.png', './remote-favicon.png', './apple-touch-icon.png', './remote-icon.png'];
 

@@ -146,7 +146,7 @@ try:
         sp = int(A.inner_text('#v-speed'))
         Rm.click('[data-c="faster"]')
         check('remote: faster reaches chosen prompter', wait(A, f"document.getElementById('v-speed').textContent==='{min(15, sp + 1)}'"))
-        check('remote: delivery confirmed', wait(Rm, "document.getElementById('st').textContent.startsWith('✓')"), Rm.inner_text('#st'))
+        check('remote: pill says connected to chosen prompter', wait(Rm, "document.getElementById('chgT').textContent==='Подключён iPad у камеры'"), Rm.inner_text('#chgT'))
         Rm.click('#toggle')
         check('remote: toggle starts prompter', wait(A, "!document.getElementById('count').classList.contains('hide')||document.getElementById('play').innerHTML.includes('rect')"))
         Rm.click('#toggle'); A.wait_for_timeout(200)
@@ -184,11 +184,12 @@ try:
         E.on('pageerror', lambda e: errs.append(str(e)))
         E.goto(REMOTE + '#' + topic)
         check('remote by QR link: control without login', wait(E, "document.getElementById('ttl').textContent==='Сценарий А'", 5000) and not E.is_visible('#pw'))
+        check('remote by QR link: name comes with status', wait(E, "document.getElementById('chgT').textContent==='Подключён iPad у камеры'"), E.inner_text('#chgT'))
 
         ca.close()
         check('remote: prompter closed -> offline hint', wait(E, "!document.getElementById('off').classList.contains('hide')&&document.getElementById('stt').textContent==='Не в сети'", 5000))
         E.click('[data-c="top"]')
-        check('remote: command without prompter -> says so', wait(E, "document.getElementById('st').textContent==='Prompter не в сети'"), E.inner_text('#st'))
+        check('remote by QR link: pill shows prompter offline', wait(E, "document.getElementById('chgT').textContent==='iPad у камеры не в сети'&&document.getElementById('chg').classList.contains('err')"), E.inner_text('#chgT'))
 
         check('no JS errors', not errs, '; '.join(errs[:3]))
         b.close()
