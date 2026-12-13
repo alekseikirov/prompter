@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Prompter">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
+<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('app')</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,6 +61,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #fmt .fh{font-size:13px;color:var(--dim)}
 @media (max-width:520px){#fmt .fh{display:none}#fmt{gap:6px}#fmt button{flex:1;justify-content:center;padding:0 8px}}
 @media (hover:hover){#edit .acts button:hover,#scBtn:hover,#syBtn:hover,#fmt button:hover{background:#e7e5df}#edit #go:hover{background:#dba300}}
+/* home-screen app on a phone: room under the system status bar */
+@media (max-width:699px){html.app #edit{padding-top:calc(32px + env(safe-area-inset-top))}}
 @media (max-width:520px){#edit .acts{width:100%}#go{flex:1}#syLbl{display:none}#syBtn{width:44px;padding:0;justify-content:center}}
 </style>
 <section id="edit">

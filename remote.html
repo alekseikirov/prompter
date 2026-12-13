@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Пульт">
 <meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="remote-icon.png">
+<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('app')</script>
 <link rel="icon" type="image/png" href="remote-favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Icons: Lucide (lucide.dev), ISC license -->
@@ -24,6 +25,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:28px;line-height:1.05;margin:0}
 #st{font-size:14px;color:var(--dim)}
 #st.ok{color:#1a7f37}#st.err{color:#c1121f}
+#st.on::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1a7f37;margin-right:6px;vertical-align:1px}
+@media (max-width:699px){html.app main{padding-top:calc(30px + env(safe-area-inset-top))}}
 .card{background:#f1f1f1;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .card .top{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .card .ttl{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -40,10 +43,10 @@ button{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);bor
 button:active{transform:scale(.97);background:#e6e4dd}
 button.row{flex-direction:row;gap:10px}
 button small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
-button svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #toggle{grid-column:1/-1;background:var(--acc);border:0}
 #toggle:active{background:#dba300}
-#toggle svg{width:56px;height:56px}
+#toggle svg{width:45px;height:45px}
 #toggle small{color:#3a2f00}
 .ic{display:flex;gap:14px}
 .wide{grid-column:1/-1}
@@ -65,7 +68,7 @@ button svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;s
 </head>
 <body>
 <main>
-  <header><h1>Пульт</h1><span class="hr"><button id="chg" class="hide">Сменить</button><span id="st">Готов</span></span></header>
+  <header><h1>Пульт</h1><span class="hr"><button id="chg" class="hide">Сменить</button><span id="st">Подключаюсь…</span></span></header>
   <div id="none" class="hide">Открой пульт по QR-коду: в Prompter нажми «Пульт».</div>
   <section class="card hide" id="login">
     <div class="ttl">Вход</div>
@@ -117,8 +120,8 @@ let list=null; // online prompters of the owner
 const st=$('st');let t=0,prompters=-1;
 const names={toggle:'старт / пауза',slower:'медленнее',faster:'быстрее',back:'назад',fwd:'вперёд',smaller:'текст −',bigger:'текст +',top:'в начало',status:'статус'};
 const up=()=>!!ws&&ws.readyState===1;
-const idle=()=>up()?'Готов':'Нет связи';
-function show(txt,cls){st.textContent=txt;st.className=cls||'';clearTimeout(t);t=setTimeout(()=>{st.textContent=idle();st.className=up()?'':'err'},1800)}
+const idle=()=>up()?'На связи':'Нет связи';
+function show(txt,cls){st.textContent=txt;st.className=cls||'';clearTimeout(t);t=setTimeout(()=>{st.textContent=idle();st.className=up()?'on':'err'},1800)}
 
 function setMode(m){
   mode=m;
@@ -164,7 +167,7 @@ function open(){
   if(!SRV||(ws&&ws.readyState<2))return;
   clearTimeout(timer);
   let me;try{me=ws=new WebSocket(SRV.replace(/^http/,'ws')+'/ws')}catch(e){later();return}
-  me.onopen=()=>{tries=0;if(key)send0({t:'list',key});if(topic)send0({t:'join',room:topic,role:'remote'});st.textContent='Готов';st.className='';if(mode==='pick')drawList()};
+  me.onopen=()=>{tries=0;if(key)send0({t:'list',key});if(topic)send0({t:'join',room:topic,role:'remote'});st.textContent='На связи';st.className='on';if(mode==='pick')drawList()};
   me.onmessage=e=>{
     let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='status'&&m.d&&m.d.st){S=m.d;paint()}

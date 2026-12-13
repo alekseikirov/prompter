@@ -196,6 +196,8 @@ with sync_playwright() as p:
     check('remote page: all 8 buttons send right command', [m['c'] for m in sent if m['t'] == 'cmd'] == cmds, str(sent[:3]))
     J(q, "__ws[0].recv({t:'ack',c:'top',n:1})")
     check('remote page: feedback shown', '✓' in q.inner_text('#st'))
+    q.wait_for_timeout(1900)
+    check('remote page: connected shows "На связи" with dot', q.inner_text('#st') == 'На связи' and J(q, "document.getElementById('st').classList.contains('on')"), q.inner_text('#st'))
     check('remote page: icons render', J(q, "[...document.querySelectorAll('.ic svg')].every(s=>s.getBoundingClientRect().width>0)"))
     c2 = b.new_context(); c2.add_init_script(INIT); q2 = c2.new_page(); q2.goto(REMOTE); q2.wait_for_timeout(100)
     check('remote page: opened without code and login asks for password', q2.is_visible('#pw') and not q2.is_visible('#grid'))

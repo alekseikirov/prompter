@@ -179,6 +179,17 @@ with sync_playwright() as p:
     check('fmt: no JS errors', not ef, ';'.join(ef))
     c.close()
 
+    # --- home-screen app: extra room at the top on phones ---
+    c=b.new_context(viewport={'width':393,'height':852}); c.add_init_script(INIT+"Object.defineProperty(navigator,'standalone',{get:()=>true});"); q=c.new_page(); q.goto(PAGE); q.wait_for_timeout(150)
+    pt=J(q,"parseFloat(getComputedStyle(document.getElementById('edit')).paddingTop)")
+    check('app mode: more top padding in editor', J(q,"document.documentElement.classList.contains('app')") and pt==32, str(pt))
+    q.goto(REMOTE+'#sfl-abc123def456'); q.wait_for_timeout(150)
+    check('app mode: more top padding on remote', J(q,"parseFloat(getComputedStyle(document.querySelector('main')).paddingTop)")==30)
+    c.close()
+    c=b.new_context(viewport={'width':393,'height':852}); c.add_init_script(INIT); q=c.new_page(); q.goto(PAGE); q.wait_for_timeout(150)
+    check('browser: top padding unchanged', J(q,"parseFloat(getComputedStyle(document.getElementById('edit')).paddingTop)")==16)
+    c.close()
+
     # --- remote status display ---
     c=b.new_context(viewport={'width':393,'height':852}); c.add_init_script(INIT); q=c.new_page(); e3=[]; q.on('pageerror',lambda e:e3.append(str(e)))
     q.goto(REMOTE+'#sfl-abc123def456'); q.wait_for_timeout(200)
