@@ -391,7 +391,7 @@ function openRm(e){e&&e.stopPropagation();if(playing)stop();drawQR();$('rm').cla
 $('remoteBtn').onclick=openRm;
 $('remoteBtn2').onclick=openRm;
 $('rmClose').onclick=()=>$('rm').classList.add('hide');
-$('rmCopy').onclick=async()=>{try{await navigator.clipboard.writeText(remoteUrl());$('rmCopy').textContent='Скопировано'}catch(e){$('rmCopy').textContent='Не вышло'}setTimeout(()=>$('rmCopy').textContent='Копировать',1500)};
+$('rmCopy').onclick=async()=>{const b=$('rmCopy');try{await navigator.clipboard.writeText(remoteUrl());b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:#1a7f37;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle"><path d="M20 6 9 17l-5-5"/></svg>';b.setAttribute('aria-label','Скопировано')}catch(e){b.textContent='Ошибка'}setTimeout(()=>{b.textContent='Копировать';b.removeAttribute('aria-label')},1500)};
 $('rmNew').onclick=()=>{topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}catch(e){}setConn(false);connect();drawQR()};
 connect();
 }
