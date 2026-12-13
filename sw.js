@@ -1,8 +1,8 @@
-// Суфлёр — offline cache. Pages: network first (so updates arrive), cache as fallback.
+// Prompter — offline cache. Pages: network first (so updates arrive), cache as fallback.
 // Static files and fonts: cache first. ntfy.sh is never cached.
-const CACHE = 'prompter-v2';
+const CACHE = 'prompter-v3';
 const CORE = ['./', './index.html', './remote.html', './manifest.webmanifest',
-  './icon-192.png', './icon-512.png', './apple-touch-icon.png', './remote-icon.png'];
+  './icon-192-round.png', './icon-512-round.png', './favicon.png', './remote-favicon.png', './apple-touch-icon.png', './remote-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

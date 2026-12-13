@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Пульт суфлёра</title>
+<title>Prompter — пульт</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Пульт">
 <meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="remote-icon.png">
-<link rel="icon" href="remote-icon.png">
+<link rel="icon" type="image/png" href="remote-favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Icons: Lucide (lucide.dev), ISC license -->
 <style>
@@ -54,12 +54,12 @@ button svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;s
 <body>
 <main>
   <header><h1>Пульт</h1><span id="st">Готов</span></header>
-  <div id="none" class="hide">Открой пульт по QR-коду: на суфлёре нажми «Пульт».</div>
+  <div id="none" class="hide">Открой пульт по QR-коду: в Prompter нажми «Пульт».</div>
   <section class="card" id="card">
-    <div class="top"><span class="ttl" id="ttl">Суфлёр</span><span class="pill" id="pill"><i></i><span id="stt">Ждём суфлёр…</span></span></div>
+    <div class="top"><span class="ttl" id="ttl">Prompter</span><span class="pill" id="pill"><i></i><span id="stt">Ждём Prompter…</span></span></div>
     <div class="bar"><div id="pr"></div></div>
     <div class="meta"><span>Скорость <b id="spd">—</b></span><span>Текст <b id="sz">—</b></span><span>Осталось <b id="rem">—</b></span></div>
-    <div id="off" class="hide">Суфлёр пока не ответил. Открой его на втором телефоне и нажми там «Пульт».</div>
+    <div id="off" class="hide">Prompter пока не ответил. Открой его на втором телефоне и нажми там «Пульт».</div>
   </section>
   <div class="grid" id="grid">
     <button id="toggle" data-c="toggle" aria-label="Старт или пауза"><span class="ic" id="tgIc"><svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg></span><small id="tgLbl">Старт / пауза</small></button>
@@ -101,7 +101,7 @@ function paint(){
   if(!S)return;
   const lbl={play:'Идёт',voice:'Слушает голос',cd:'Отсчёт',pause:'Пауза'}[S.st]||'Пауза';
   $('pill').className='pill '+S.st;$('stt').textContent=lbl;
-  $('ttl').textContent=S.t||'Суфлёр';
+  $('ttl').textContent=S.t||'Prompter';
   $('spd').textContent=S.v?'голос':S.s;$('sz').textContent=S.z;
   $('pr').style.width=(S.pr||0)+'%';
   let rem=S.rem;if((S.st==='play')&&rem!=null)rem=Math.max(0,rem-(Date.now()-S.at)/1000);
