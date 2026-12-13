@@ -22,7 +22,15 @@ h1{font-size:28px;line-height:1.05;margin:0}
 .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr 1fr 1fr;gap:10px}
 button{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:18px;font-size:20px;min-height:64px;cursor:pointer;transition:transform .08s,background .08s}
 button:active{transform:scale(.97);background:#e6e4dd}
-button small{display:block;font-size:13px;font-weight:500;color:var(--dim)}
+button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+button.row{flex-direction:row;gap:10px}
+button svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button svg.an{width:60px;height:60px;margin:-10px 0}
+button svg.big{width:84px;height:42px}
+button small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
+#toggle small{color:#3a2f00}
+.aa{display:flex;align-items:flex-end;gap:3px;height:40px;line-height:1;font-weight:700}
+.aa .mn{font-size:18px;color:var(--dim)}
 #toggle{grid-column:1/-1;background:var(--acc);border:0;font-size:30px}
 #toggle:active{background:#dba300}
 .wide{grid-column:1/-1}
@@ -36,14 +44,38 @@ button small{display:block;font-size:13px;font-weight:500;color:var(--dim)}
   <header><h1>Пульт</h1><span id="st">Готов</span></header>
   <div id="none" class="hide">Открой пульт по QR-коду: на суфлёре нажми «Пульт».</div>
   <div class="grid" id="grid">
-    <button id="toggle" data-c="toggle">Старт / пауза</button>
-    <button data-c="slower">Медленнее<small>скорость −</small></button>
-    <button data-c="faster">Быстрее<small>скорость +</small></button>
-    <button data-c="back">Назад<small>на 3 строки</small></button>
-    <button data-c="fwd">Вперёд<small>на 3 строки</small></button>
-    <button data-c="smaller">Текст −</button>
-    <button data-c="bigger">Текст +</button>
-    <button class="wide" data-c="top">В начало</button>
+    <button id="toggle" data-c="toggle" aria-label="Старт или пауза">
+      <svg class="big" viewBox="0 0 48 24"><path d="M4 4l13 8-13 8z" fill="currentColor" stroke="none"/><path d="M30 4v16M38 4v16" stroke-width="4"/></svg>
+      <small>Старт / пауза</small>
+    </button>
+    <button data-c="slower" aria-label="Медленнее">
+      <svg class="an" viewBox="0 0 24 24"><path d="M3 15a8 7 0 0 1 16 0z"/><path d="M7.5 15l1.7-4h5.6l1.7 4M12 8v3"/><path d="M6 15v3M16 15v3M19 14l1-1"/><circle cx="21.3" cy="12.4" r="1.6"/></svg>
+      <small>Медленнее</small>
+    </button>
+    <button data-c="faster" aria-label="Быстрее">
+      <svg class="an" viewBox="0 0 24 24"><ellipse cx="10" cy="16" rx="6" ry="4"/><circle cx="17" cy="12" r="3"/><path d="M15.8 9.4c-1.2-2.8-1.3-6 .2-6.4s1.8 3 1.2 6.2M18.4 9.6c.6-2.8 1.8-5.4 3-4.8s-.1 3.6-1.6 5.6"/><circle cx="3.6" cy="15.4" r="1.2"/><path d="M11 20h4"/><circle cx="18.2" cy="11.6" r=".4" fill="currentColor"/></svg>
+      <small>Быстрее</small>
+    </button>
+    <button data-c="back" aria-label="Назад на 3 строки">
+      <svg viewBox="0 0 24 24"><path d="M11 6l-7 6 7 6M20 6l-7 6 7 6"/></svg>
+      <small>Назад</small>
+    </button>
+    <button data-c="fwd" aria-label="Вперёд на 3 строки">
+      <svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6M13 6l7 6-7 6"/></svg>
+      <small>Вперёд</small>
+    </button>
+    <button data-c="smaller" aria-label="Текст меньше">
+      <span class="aa"><span style="font-size:18px">A</span><span class="mn">−</span></span>
+      <small>Текст меньше</small>
+    </button>
+    <button data-c="bigger" aria-label="Текст больше">
+      <span class="aa"><span style="font-size:36px">A</span><span class="mn">+</span></span>
+      <small>Текст больше</small>
+    </button>
+    <button class="wide row" data-c="top" aria-label="В начало">
+      <svg viewBox="0 0 24 24"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg>
+      <small>В начало</small>
+    </button>
   </div>
 </main>
 <script>
