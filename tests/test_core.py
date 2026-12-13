@@ -6,13 +6,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = (ROOT / 'index.html').as_uri()
 REMOTE = (ROOT / 'remote.html').as_uri()
 
-# Fake EventSource (ntfy) + QRCode stub, since the sandbox can't reach ntfy/cdnjs
+# Fake WebSocket (Prompter server) + QRCode stub, so the tests need no network.
+# tests/test_sync.py runs the real server end to end.
 INIT = """
-window.__es=[];
-class FakeES{constructor(u){this.url=u;this.readyState=1;__es.push(this);setTimeout(()=>this.onopen&&this.onopen(),10)}
- close(){this.readyState=2}
- push(m){this.onmessage&&this.onmessage({data:JSON.stringify({event:'message',message:m})})}}
-window.EventSource=FakeES;
+window.PROMPTER_SERVER='http://fake.server';
+window.__ws=[];window.__wsOut=[];
+class FakeWS{constructor(u){this.url=u;this.readyState=0;__ws.push(this);setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen()},10)}
+ send(m){__wsOut.push(JSON.parse(m))}
+ close(){this.readyState=3;this.onclose&&this.onclose()}
+ recv(o){this.onmessage&&this.onmessage({data:JSON.stringify(o)})}}
+window.WebSocket=FakeWS;
 window.QRCode=function(el,o){el.innerHTML='<canvas width=10 height=10></canvas>';el.dataset.text=o.text};
 window.QRCode.CorrectLevel={M:0};
 """
@@ -124,9 +127,11 @@ with sync_playwright() as p:
     pg.keyboard.press('Space'); pg.wait_for_timeout(100); check('keyboard: Space starts countdown', pg.is_visible('#count'))
     pg.keyboard.press('Space'); pg.wait_for_timeout(100); check('keyboard: Space cancels', not pg.is_visible('#count'))
 
-    # remote commands through fake ntfy
-    es = lambda m: pg.evaluate(f"__es[__es.length-1].push('{m}')")
-    check('remote: subscribed to ntfy topic', J(pg, "__es.length>0 && /ntfy\\.sh\\/sfl-[a-z0-9]+\\/sse/.test(__es[__es.length-1].url)"), J(pg, "__es.length&&__es[__es.length-1].url"))
+    # remote commands through the fake WebSocket
+    es = lambda m: pg.evaluate(f"__ws[__ws.length-1].recv({{t:'cmd',c:'{m}'}})")
+    check('remote: joins its room as prompter', J(pg, "__ws[0].url==='ws://fake.server/ws' && __wsOut.some(m=>m.t==='join'&&m.role==='prompter'&&/^sfl-[a-z0-9]+$/.test(m.room))"), str(J(pg, "__wsOut")))
+    check('remote: not marked connected without a remote', not J(pg, "document.getElementById('remoteBtn').classList.contains('on')"))
+    J(pg, "__ws[__ws.length-1].recv({t:'peers',prompters:1,remotes:1})")
     check('remote: connected indicator', J(pg, "document.getElementById('remoteBtn').classList.contains('on')"))
     sp = int(val('speed')); es('faster'); check('remote: faster', int(val('speed')) == min(15, sp + 1)); es('slower')
     sz = int(val('size')); es('bigger'); check('remote: bigger', int(val('size')) == min(20, sz + 1)); es('smaller')
@@ -147,7 +152,7 @@ with sync_playwright() as p:
     check('dialog: buttons in one row', len(set(J(pg, "[...document.querySelectorAll('#rm .btns button')].map(b=>b.getBoundingClientRect().top)"))) == 1)
     pg.click('#rmNew'); pg.wait_for_timeout(100)
     check('dialog: new code changes topic', pg.inner_text('#rmLink') != link)
-    check('dialog: resubscribes to new topic', pg.inner_text('#rmLink').split('#')[1] in J(pg, "__es[__es.length-1].url"))
+    check('dialog: rejoins with new topic', pg.inner_text('#rmLink').split('#')[1] == J(pg, "__wsOut.filter(m=>m.t==='join').pop().room"))
     pg.click('#rmClose'); check('dialog: closes', not pg.is_visible('#rm'))
 
     # back to editor + persistence
@@ -180,14 +185,16 @@ with sync_playwright() as p:
 
     # ---------- remote page ----------
     c = b.new_context(viewport={'width': 393, 'height': 852});
-    c.add_init_script("window.__sent=[];window.fetch=async(u,o)=>{__sent.push([u,o&&o.body]);return {ok:true,status:200}}")
+    c.add_init_script(INIT)
     q = c.new_page(); e3 = []; q.on('pageerror', lambda e: e3.append(str(e)))
     q.goto(REMOTE + '#sfl-abc123def456'); q.wait_for_timeout(200)
     cmds = J(q, "[...document.querySelectorAll('[data-c]')].map(b=>b.dataset.c)")
     for cmd in cmds:
         q.click(f'[data-c="{cmd}"]'); q.wait_for_timeout(30)
-    sent = [x for x in J(q, "__sent") if x[1] not in (None,'status')]
-    check('remote page: all 8 buttons send right command', [s[1] for s in sent] == cmds and all(s[0] == 'https://ntfy.sh/sfl-abc123def456' for s in sent), str(sent[:2]))
+    sent = J(q, "__wsOut")
+    check('remote page: joins room as remote', sent and sent[0] == {'t': 'join', 'room': 'sfl-abc123def456', 'role': 'remote'}, str(sent[:1]))
+    check('remote page: all 8 buttons send right command', [m['c'] for m in sent if m['t'] == 'cmd'] == cmds, str(sent[:3]))
+    J(q, "__ws[0].recv({t:'ack',c:'top',n:1})")
     check('remote page: feedback shown', '✓' in q.inner_text('#st'))
     check('remote page: icons render', J(q, "[...document.querySelectorAll('.ic svg')].every(s=>s.getBoundingClientRect().width>0)"))
     c2 = b.new_context(); q2 = c2.new_page(); q2.goto(REMOTE); q2.wait_for_timeout(100)

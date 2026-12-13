@@ -9,20 +9,22 @@ UI language is Russian. The owner is a product/UX designer: match visual details
 
 - `index.html` — the whole prompter app (editor + reading screen + dialogs), one self-contained file: CSS + HTML + one inline script.
 - `remote.html` — the phone remote. Opened via QR code / link `remote.html#<topic>`.
+- `config.js` — `window.PROMPTER_SERVER`, the server address (used by both pages; empty = no remote and no sync). Network-first in the service worker.
+- `server/` — Node server for Railway (`index.js` HTTP + WebSocket, `store.js` Postgres or in-memory). Deploy steps in `server/README.md`.
 - `sw.js` — service worker for offline use. Bump `CACHE` when changing cached file names.
 - `manifest.webmanifest`, `*.png` — app icons. `apple-touch-icon.png` and `remote-icon.png` must stay square and opaque (iOS rounds them itself); `favicon.png`, `remote-favicon.png`, `icon-*-round.png` are rounded with transparency; `icon-maskable-512.png` is for Android.
 - `tests/` — Playwright test suites (see below).
 
-No build step, no framework, no dependencies besides Google Fonts (Golos Text, PT Sans Narrow, PT Serif) and qrcodejs from cdnjs.
+No build step, no framework; the pages depend only on Google Fonts (Golos Text, PT Sans Narrow, PT Serif) and qrcodejs from cdnjs. The server uses `ws` and `pg`.
 
 ## How it works
 
 - **State** lives in `localStorage` key `prompter-v1` (settings + `scripts: [{id, text, t}]` + `cur`). Older single `text` is migrated into `scripts`. Remote topic is in `prompter-topic`; remote page keeps its topic in `remote-topic`.
-- **Scripts are per device** — there is no sync yet (see "Next").
+- **Sync of scripts** (optional, «Синхронизация» button in the editor): devices share a *space* with a secret key, no login. Pairing: 6-digit code from `POST /api/pair` (10 min) or QR with `index.html#sync=<key>`. `localStorage` stays the source of truth; sync state is in `prompter-sync` (`key, seq, dirty, gone, dev`). Edits mark scripts dirty (`touch`), deletions leave a tombstone (`drop`); `sync()` posts dirty ones to `/api/sync` ~1.5 s later and applies what changed since `seq`. Last write wins per script by `t`. The server sends `{t:'changed'}` over WebSocket to the other devices of the space. Offline: edits wait and go out on `online` / reconnect. Joining a space drops this device's untouched sample script. `S.cur` and settings are not synced.
 - **Markup** in script text: `# Section` → heading (jump list via the «Разделы» button), `[note]` → small dim italic, not to be read, skipped by voice following, `*accent*` → bold with yellow underline.
 - **Auto scroll**: speed in px/s = `fontPx() * S.speed * 0.12`. Countdown 3-2-1 before start. Tap on text = pause/start; drag = scroll; reaching the end pauses; Start at the end restarts from the top.
 - **Voice following**: Web Speech API (`SpeechRecognition`/`webkitSpeechRecognition`, `ru-RU`, continuous + interim). Readable words are wrapped in `span.w`; `follow()` matches the last heard tokens against the next ~30 words (prefix-based fuzzy match for Russian inflections) and scrolls smoothly to the matched word, highlighted with `.cw`. Recognizer is restarted on `onend` while listening.
-- **Remote**: via public ntfy.sh. Prompter subscribes (SSE) to `https://ntfy.sh/<topic>`; remote POSTs commands: `toggle play pause faster slower bigger smaller back fwd top status`. Prompter publishes its status JSON to `<topic>-s` only after a remote has appeared (`remoteOn`), on changes and every 15 s while running; the remote polls `<topic>-s/json?poll=1&since=10m` on open, then listens via SSE. Free ntfy.sh has daily message limits.
+- **Remote**: WebSocket `/ws` of the Prompter server, room = topic `sfl-…`. Both pages `join` (role `prompter` / `remote`); remote sends `{t:'cmd',c}` with `toggle play pause faster slower bigger smaller back fwd top status` and gets `{t:'ack',n}` (n = prompters online). Server sends `{t:'peers'}` on every join/leave; prompter publishes status only while a remote is connected (`remoteOn`), on changes and every 5 s while running; server keeps the last status for remotes that join later. Both pages reconnect with backoff and ping every 25 s.
 - **Keys**: Space / PageDown / → / Enter = start-pause, PageUp / ← = back 3 lines, ↑/↓ = speed, Home = top, Esc = back to editor. Works with Bluetooth clickers and pedals.
 - **Fullscreen** button is hidden where the Fullscreen API is unavailable (iPhone) and in standalone mode.
 
@@ -44,12 +46,12 @@ Icons: Lucide (lucide.dev, ISC), remote icon `device-remote` from Tabler (MIT), 
 ```bash
 pip install playwright && python -m playwright install chromium
 python tests/test_core.py      # 70 checks: reading, controls, remote commands, persistence, layouts
-python tests/test_features.py  # 74 checks: scripts, markup, sections, focus, font/spacing, clickers, voice (fake recognizer), status, PWA files, layouts
+python tests/test_features.py  # 76 checks: scripts, markup, sections, focus, font/spacing, clickers, voice (fake recognizer), status, PWA files, layouts
+cd server && npm install && cd .. && python tests/test_sync.py   # 36 checks end to end with the real server: pairing, live sync, deletion, offline, conflicts, QR link, remote
 ```
 
-Tests run against the local files and replace `EventSource`, `fetch`, `QRCode` and `SpeechRecognition` with fakes, so they need no network. Run both after every change; also check the panel visually at 393, 820, 1180 and 1512px widths, light and dark themes.
+`test_core` / `test_features` replace `WebSocket`, `QRCode` and `SpeechRecognition` with fakes, so they need no network. `test_sync` starts `server/index.js` in memory mode on a free port. Python Playwright must match the preinstalled browser (e.g. `pip install playwright==<version of node playwright>`). Run both after every change; also check the panel visually at 393, 820, 1180 and 1512px widths, light and dark themes.
 
 ## Next (discussed, not done)
 
-- **Sync scripts between devices.** Plan: small backend on Railway (owner already uses it) with a database; devices pair once by a sync code / QR (like the remote), no login; offline-first — keep `localStorage` as the source of truth and push/pull changes when online, last-write-wins per script by `t`. Could also replace ntfy.sh for the remote (WebSocket on the same server) to avoid ntfy limits.
 - Countdown length setting, Apple Watch control via Shortcuts, timer with target duration — offered, not requested yet.

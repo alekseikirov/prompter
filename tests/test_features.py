@@ -4,10 +4,14 @@ ROOT=pathlib.Path(__file__).resolve().parent.parent
 PAGE=(ROOT/'index.html').as_uri()
 REMOTE=(ROOT/'remote.html').as_uri()
 INIT = """
-window.__es=[];window.__posts=[];
-class FakeES{constructor(u){this.url=u;this.readyState=1;__es.push(this);setTimeout(()=>this.onopen&&this.onopen(),10)}
- close(){this.readyState=2} push(m){this.onmessage&&this.onmessage({data:JSON.stringify({event:'message',message:m})})}}
-window.EventSource=FakeES;
+window.__posts=[];
+window.PROMPTER_SERVER='http://fake.server';
+window.__ws=[];window.__wsOut=[];
+class FakeWS{constructor(u){this.url=u;this.readyState=0;__ws.push(this);setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen()},10)}
+ send(m){__wsOut.push(JSON.parse(m))}
+ close(){this.readyState=3;this.onclose&&this.onclose()}
+ recv(o){this.onmessage&&this.onmessage({data:JSON.stringify(o)})}}
+window.WebSocket=FakeWS;
 window.QRCode=function(el,o){el.innerHTML='<canvas></canvas>'};window.QRCode.CorrectLevel={M:0};
 const _f=window.fetch;window.fetch=async(u,o)=>{__posts.push([String(u),o&&o.body]);return {ok:true,status:200,text:async()=>''}};
 // fake speech recognition
@@ -120,21 +124,22 @@ with sync_playwright() as p:
     pg.click('#micBtn'); check('voice: mode off', not J(pg,"document.getElementById('prompt').classList.contains('voice')"))
 
     # --- 7: status publishing ---
-    J(pg,"__posts.length=0")
-    J(pg,"__es[__es.length-1].push('status')"); pg.wait_for_timeout(100)
-    sts=[x for x in J(pg,"__posts") if x[0].endswith('-s')]
-    check('status: published on request', len(sts)>=1, str(J(pg,'__posts')))
-    import json
-    d=json.loads(sts[-1][1]) if sts else {}
+    J(pg,"__wsOut.length=0")
+    J(pg,"__ws[__ws.length-1].recv({t:'cmd',c:'status'})"); pg.wait_for_timeout(100)
+    check('status: not sent while no remote is connected', not [m for m in J(pg,"__wsOut") if m['t']=='status'])
+    J(pg,"__ws[__ws.length-1].recv({t:'peers',prompters:1,remotes:1})"); pg.wait_for_timeout(100)
+    sts=[m['d'] for m in J(pg,"__wsOut") if m['t']=='status']
+    check('status: published when a remote joins', len(sts)>=1, str(J(pg,'__wsOut')))
+    d=sts[-1] if sts else {}
     check('status: fields', all(k in d for k in ['st','s','z','pr','rem','t']) and d['t']=='Вступление', str(d))
-    J(pg,"__posts.length=0"); J(pg,"__es[__es.length-1].push('faster')"); pg.wait_for_timeout(600)
-    sts=[json.loads(x[1]) for x in J(pg,"__posts") if x[0].endswith('-s')]
+    J(pg,"__wsOut.length=0"); J(pg,"__ws[__ws.length-1].recv({t:'cmd',c:'faster'})"); pg.wait_for_timeout(600)
+    sts=[m['d'] for m in J(pg,"__wsOut") if m['t']=='status']
     check('status: sent after a command', sts and sts[-1]['s']==d['s']+1, str(sts))
     check('no JS errors', not errs, ';'.join(errs[:3]))
 
     # --- 2: offline assets present ---
     import os
-    for f in ['manifest.webmanifest','sw.js','icon-192.png','icon-512.png','apple-touch-icon.png','remote-icon.png','favicon.png','remote-favicon.png','icon-192-round.png']:
+    for f in ['manifest.webmanifest','sw.js','icon-192.png','icon-512.png','apple-touch-icon.png','remote-icon.png','favicon.png','remote-favicon.png','icon-192-round.png','config.js']:
         check('pwa: file '+f, os.path.exists(str(ROOT/f)))
     check('pwa: manifest linked', J(pg,"!!document.querySelector('link[rel=manifest]')") and J(pg,"!!document.querySelector('link[rel=apple-touch-icon]')"))
     ctx.close()
@@ -142,13 +147,15 @@ with sync_playwright() as p:
     # --- remote status display ---
     c=b.new_context(viewport={'width':393,'height':852}); c.add_init_script(INIT); q=c.new_page(); e3=[]; q.on('pageerror',lambda e:e3.append(str(e)))
     q.goto(REMOTE+'#sfl-abc123def456'); q.wait_for_timeout(200)
-    check('remote: subscribes to status topic', any(x.url.endswith('sfl-abc123def456-s/sse') for x in []) or J(q,"__es.some(e=>e.url.endsWith('sfl-abc123def456-s/sse'))"))
-    check('remote: asks for status on open', any(x[1]=='status' for x in J(q,'__posts')))
-    J(q,"""__es[0].push(JSON.stringify({st:'play',v:0,s:6,z:9,pr:42,rem:95,t:'Мыс Доброй Надежды',at:Date.now()}))"""); q.wait_for_timeout(100)
+    check('remote: joins room on the server', J(q,"__wsOut.some(m=>m.t==='join'&&m.room==='sfl-abc123def456'&&m.role==='remote')"))
+    J(q,"__ws[0].recv({t:'peers',prompters:0,remotes:1})"); q.wait_for_timeout(50)
+    check('remote: says when prompter is offline', q.is_visible('#off') and q.inner_text('#stt')=='Не в сети')
+    J(q,"__ws[0].recv({t:'peers',prompters:1,remotes:1})")
+    J(q,"""__ws[0].recv({t:'status',d:{st:'play',v:0,s:6,z:9,pr:42,rem:95,t:'Мыс Доброй Надежды',at:Date.now()}})"""); q.wait_for_timeout(100)
     check('remote: shows state', q.inner_text('#stt')=='Идёт' and q.inner_text('#spd')=='6' and q.inner_text('#ttl')=='Мыс Доброй Надежды')
     check('remote: progress & remaining', J(q,"document.getElementById('pr').style.width")=='42%' and q.inner_text('#rem') in ('1:35','1:34'), q.inner_text('#rem'))
     check('remote: toggle shows pause while running', q.inner_text('#tgLbl')=='Пауза')
-    J(q,"""__es[0].push(JSON.stringify({st:'voice',v:1,s:6,z:9,pr:10,rem:60,t:'x',at:Date.now()}))"""); q.wait_for_timeout(100)
+    J(q,"""__ws[0].recv({t:'status',d:{st:'voice',v:1,s:6,z:9,pr:10,rem:60,t:'x',at:Date.now()}})"""); q.wait_for_timeout(100)
     check('remote: voice mode shown, speed dimmed', q.inner_text('#stt')=='Слушает голос' and J(q,"document.querySelector('.spdb').classList.contains('dimmed')"))
     check('remote: no JS errors', not e3, ';'.join(e3))
     c.close()

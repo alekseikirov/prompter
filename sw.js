@@ -1,7 +1,7 @@
 // Prompter — offline cache. Pages: network first (so updates arrive), cache as fallback.
-// Static files and fonts: cache first. ntfy.sh is never cached.
-const CACHE = 'prompter-v3';
-const CORE = ['./', './index.html', './remote.html', './manifest.webmanifest',
+// Static files and fonts: cache first. The Prompter server (API, WebSocket) is never cached.
+const CACHE = 'prompter-v4';
+const CORE = ['./', './index.html', './remote.html', './manifest.webmanifest', './config.js',
   './icon-192-round.png', './icon-512-round.png', './favicon.png', './remote-favicon.png', './apple-touch-icon.png', './remote-icon.png'];
 
 self.addEventListener('install', e => {
@@ -18,9 +18,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.hostname === 'ntfy.sh') return;
 
-  const isPage = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/') || url.pathname.endsWith('/config.js');
   if (url.origin === location.origin && isPage) {
     e.respondWith(
       fetch(req).then(res => {

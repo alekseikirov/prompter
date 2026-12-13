@@ -1,0 +1,17 @@
+{
+  "name": "prompter-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prompter: sync of scripts between devices and the phone remote over WebSocket",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.13.0",
+    "ws": "^8.18.0"
+  }
+}

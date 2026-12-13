@@ -46,10 +46,15 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #scBtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 10px;background:transparent;max-width:100%}
 #scBtn b{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #scBtn svg.i{width:20px;height:20px;color:var(--dim)}
+#syBtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 10px;background:transparent;margin-left:auto;color:var(--dim);font-size:14px;white-space:nowrap}
+#syBtn svg.i{width:20px;height:20px}
+#syBtn.ok svg.i{color:#1a7f37}
+#syBtn.err svg.i,#syBtn.offline svg.i{color:#c1121f}
+#syBtn.busy svg.i{animation:blink 1s infinite}
 #edit .help{font-size:13px;color:var(--dim)}
 #edit .help code{font:600 13px/1 "Golos Text",sans-serif;background:var(--panel);border-radius:6px;padding:2px 5px;color:var(--ink)}
-@media (hover:hover){#edit .acts button:hover,#scBtn:hover{background:#e7e5df}#edit #go:hover{background:#dba300}}
-@media (max-width:520px){#edit .acts{width:100%}#go{flex:1}}
+@media (hover:hover){#edit .acts button:hover,#scBtn:hover,#syBtn:hover{background:#e7e5df}#edit #go:hover{background:#dba300}}
+@media (max-width:520px){#edit .acts{width:100%}#go{flex:1}#syLbl{display:none}#syBtn{width:44px;padding:0;justify-content:center}}
 </style>
 <section id="edit">
   <header>
@@ -63,6 +68,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="row">
     <button id="scBtn" aria-label="Сценарии"><svg class="i" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"/><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"/></svg><b id="scTitle"></b><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
     <span id="scCount"></span>
+    <button id="syBtn" class="hide" aria-label="Синхронизация" title="Синхронизация"><span id="syIc"></span><span id="syLbl">Синхронизация</span></button>
   </div>
   <textarea id="txt" spellcheck="false" placeholder="Вставь сюда текст выступления…"></textarea>
   <div class="row">
@@ -192,6 +198,18 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .stp{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
 .stp b{min-width:40px;text-align:center;font-size:18px}
 #secList .main{min-height:44px}
+#sy .box{max-width:400px}
+#syQr{display:grid;place-items:center;margin:14px auto 6px;width:200px;height:200px}
+#syQr img,#syQr canvas{width:200px!important;height:200px!important}
+#syPair{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:.08em;text-align:center;color:var(--ink);margin:10px 0 2px}
+#syPairNote{text-align:center;font-size:13px}
+#syEnable{width:100%;min-height:52px;margin:12px 0 18px}
+.codeRow{display:flex;gap:8px;margin-top:8px}
+.codeRow input{flex:1;width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:22px;letter-spacing:.12em;text-align:center;background:#fafaf8}
+.codeRow button{min-height:52px}
+#syMsg{min-height:22px}
+#syMsg.err{color:#c1121f}
+#syState{font-weight:600;color:var(--ink)!important;text-align:center}
 </style>
 <section id="prompt" class="hide">
   <div id="stage">
@@ -259,6 +277,27 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   </div>
 </div>
 
+<div id="sy" class="sheet hide" role="dialog" aria-label="Синхронизация">
+  <div class="box">
+    <h2>Синхронизация</h2>
+    <div id="syOff">
+      <p>Сценарии будут одинаковыми на всех твоих устройствах. Без регистрации: устройства связываются кодом или QR. Без интернета всё работает, изменения отправятся позже.</p>
+      <button class="okb" id="syEnable">Включить на этом устройстве</button>
+      <p>Уже включил на другом устройстве? Введи код оттуда:</p>
+      <div class="codeRow"><input id="syCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="Код"><button id="syJoin">Подключить</button></div>
+    </div>
+    <div id="syOn" class="hide">
+      <p>На другом устройстве открой Prompter → «Синхронизация» и введи код или отсканируй QR камерой.</p>
+      <div id="syQr"></div>
+      <p id="syPair">··· ···</p>
+      <p id="syPairNote">Код действует 10 минут</p>
+      <p id="syState"></p>
+    </div>
+    <p id="syMsg"></p>
+    <div class="foot"><button id="syOffBtn" class="hide">Отключить</button><button class="okb" id="syClose">Готово</button></div>
+  </div>
+</div>
+
 <div id="ts" class="sheet hide" role="dialog" aria-label="Шрифт и интервал">
   <div class="box">
     <h2>Шрифт и интервал</h2>
@@ -279,6 +318,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -336,8 +376,8 @@ function stat(){const w=wordsOf(txt.value).length;$('stat').textContent=w?`${pl(
 function edHead(){$('scTitle').textContent=titleOf(curS().text);const n=S.scripts.length;$('scCount').textContent=n>1?pl(n,'сценарий','сценария','сценариев'):''}
 function loadCur(){txt.value=curS().text;stat();edHead()}
 loadCur();
-txt.addEventListener('input',()=>{const c=curS();c.text=txt.value;c.t=Date.now();save();stat();edHead()});
-$('clear').onclick=()=>{txt.value='';const c=curS();c.text='';c.t=Date.now();save();stat();edHead();txt.focus()};
+txt.addEventListener('input',()=>{const c=curS();c.text=txt.value;c.t=Date.now();save();touch(c.id);stat();edHead()});
+$('clear').onclick=()=>{txt.value='';const c=curS();c.text='';c.t=Date.now();save();touch(c.id);stat();edHead();txt.focus()};
 
 const fmtDate=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})};
 function renderSc(){
@@ -349,11 +389,11 @@ function renderSc(){
     const sm=document.createElement('small');sm.textContent=`${pl(wordsOf(s.text).length,'слово','слова','слов')} · ${fmtDate(s.t)}`;
     m.append(b,sm);m.onclick=()=>{S.cur=s.id;save();loadCur();closeSheet('sc')};
     const dup=document.createElement('button');dup.className='ib';dup.innerHTML=ICOPY;dup.setAttribute('aria-label','Дублировать');dup.title='Дублировать';
-    dup.onclick=()=>{const n={id:uid(),text:s.text,t:Date.now()};S.scripts.push(n);S.cur=n.id;save();loadCur();renderSc()};
+    dup.onclick=()=>{const n={id:uid(),text:s.text,t:Date.now()};S.scripts.push(n);S.cur=n.id;save();touch(n.id);loadCur();renderSc()};
     const del=document.createElement('button');del.className='ib del';del.innerHTML=IDEL;del.setAttribute('aria-label','Удалить');del.title='Удалить';
     del.onclick=()=>{
       if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='Удалить?';setTimeout(()=>{if(del.isConnected){del.classList.remove('sure');del.innerHTML=IDEL}},3000);return}
-      S.scripts=S.scripts.filter(x=>x.id!==s.id);
+      S.scripts=S.scripts.filter(x=>x.id!==s.id);drop(s.id);
       if(!S.scripts.length)S.scripts=[{id:uid(),text:'',t:Date.now()}];
       if(!S.scripts.some(x=>x.id===S.cur))S.cur=[...S.scripts].sort((a,b)=>b.t-a.t)[0].id;
       save();loadCur();renderSc();
@@ -611,29 +651,43 @@ addEventListener('keydown',e=>{
 let rt=0;
 addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(inPrompt())layout(true)},80)});
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'){if(inPrompt())lock();if(!es||es.readyState===2)connect()}
+  if(document.visibilityState==='visible'){if(inPrompt())lock();wsOpen();syncSoon(200)}
   else if(document.hidden&&(playing||cd))pause();
 });
 
-/* ---------- remote control via ntfy.sh ---------- */
+/* ---------- server: remote over WebSocket + sync of scripts ---------- */
+const SRV=String(window.PROMPTER_SERVER||'').replace(/\/+$/,'');
 const TKEY='prompter-topic';
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>(b%36).toString(36)).join('');
 let topic='';try{topic=localStorage.getItem(TKEY)||''}catch(e){}
 if(!topic){topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}catch(e){}}
-const remoteUrl=()=>new URL('remote.html',location.href.split('#')[0]).href.split('?')[0]+'#'+topic;
-let es=null,remoteOn=false;
-function setConn(v){
-  $('remoteBtn').classList.toggle('on',v);$('remoteBtn2').style.borderColor=v?'var(--acc)':'';
-  $('rmState').textContent=v?'Prompter на связи — можно управлять':'Подключаюсь…';
+const baseUrl=()=>location.href.split('#')[0].split('?')[0];
+const remoteUrl=()=>new URL('remote.html',baseUrl()).href+'#'+topic;
+let ws=null,wsTry=0,wsTimer=0,remotes=0,remoteOn=false;
+const wsUp=()=>!!ws&&ws.readyState===1;
+function wsSend(o){if(wsUp()){ws.send(JSON.stringify(o));return true}return false}
+function wsOpen(){
+  if(!SRV||(ws&&ws.readyState<2))return;
+  clearTimeout(wsTimer);
+  let me;try{me=ws=new WebSocket(SRV.replace(/^http/,'ws')+'/ws')}catch(e){wsLater();return}
+  me.onopen=()=>{wsTry=0;if(Y.key)wsSend({t:'watch',key:Y.key,dev:Y.dev});wsSend({t:'join',room:topic,role:'prompter'});setConn();if(Y.key)syncSoon(100)};
+  me.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch(_){return}
+    if(m.t==='cmd')cmd(String(m.c));
+    else if(m.t==='peers'){const was=remotes;remotes=m.remotes|0;remoteOn=remotes>0;setConn();if(remotes>was)pubNow()}
+    else if(m.t==='changed')syncSoon(50);
+  };
+  me.onclose=()=>{if(ws!==me)return;ws=null;remotes=0;remoteOn=false;setConn();wsLater()};
+  me.onerror=()=>{};
 }
-function connect(){
-  try{
-    if(es)es.close();
-    es=new EventSource('https://ntfy.sh/'+topic+'/sse');
-    es.onopen=()=>setConn(true);
-    es.onerror=()=>setConn(false);
-    es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='message'&&m.message){remoteOn=true;cmd(m.message.trim())}}catch(_){}};
-  }catch(e){setConn(false)}
+function wsLater(){clearTimeout(wsTimer);wsTimer=setTimeout(wsOpen,Math.min(30000,1000*2**wsTry++))}
+setInterval(()=>wsSend({t:'ping'}),25000);
+addEventListener('online',()=>{wsTry=0;wsOpen();syncSoon(100)});
+addEventListener('offline',()=>{if(Y.key){yState='offline';ySet()}});
+function setConn(){
+  const on=wsUp();
+  $('remoteBtn').classList.toggle('on',on&&remotes>0);$('remoteBtn2').style.borderColor=on&&remotes>0?'var(--acc)':'';
+  $('rmState').textContent=!SRV?'Сервер не настроен':!on?'Подключаюсь к серверу…':remotes?'Пульт подключён — можно управлять':'Prompter на связи — открой пульт';
 }
 function bump(k,d){const[lo,hi]=LIM[k];S[k]=Math.min(hi,Math.max(lo,S[k]+d));save();layout()}
 function cmd(c){
@@ -654,8 +708,8 @@ function cmd(c){
   }
   pubSoon();
 }
-/* status back to the remote (only after a remote has shown up) */
-let pubT=0,hbT=0;
+/* status back to the remote (only while a remote is connected) */
+let pubT=0;
 function status(){
   const pr=endPos()>0?Math.min(100,Math.round(pos/endPos()*100)):0;
   let rem=null;
@@ -663,25 +717,159 @@ function status(){
   else{rem=Math.round(Math.max(0,endPos()-pos)/pxPerSec())}
   return {st:cd?'cd':playing?(S.voice?'voice':'play'):'pause',v:S.voice?1:0,s:S.speed,z:S.size,pr,rem,t:titleOf(curS().text),at:Date.now()};
 }
-function pubNow(){
-  if(!remoteOn)return;
-  try{fetch('https://ntfy.sh/'+topic+'-s',{method:'POST',body:JSON.stringify(status())}).catch(()=>{})}catch(e){}
-}
-function pubSoon(){if(!remoteOn)return;clearTimeout(pubT);pubT=setTimeout(pubNow,350)}
-setInterval(()=>{if(remoteOn&&(playing||cd))pubNow()},15000);
+function pubNow(){if(remoteOn)wsSend({t:'status',d:status()})}
+function pubSoon(){if(!remoteOn)return;clearTimeout(pubT);pubT=setTimeout(pubNow,250)}
+setInterval(()=>{if(remoteOn&&(playing||cd))pubNow()},5000);
 
-function drawQR(){
-  const q=$('qr');q.innerHTML='';
-  $('rmLink').textContent=remoteUrl();
-  try{new QRCode(q,{text:remoteUrl(),width:440,height:440,correctLevel:QRCode.CorrectLevel.M})}catch(e){q.textContent='QR не загрузился — открой ссылку ниже'}
-}
-function openRm(e){e&&e.stopPropagation();remoteOn=true;drawQR();openSheet('rm');pubSoon()}
+function qr(el,text,size){el.innerHTML='';try{new QRCode(el,{text,width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.textContent='QR не загрузился — открой ссылку ниже'}}
+function drawQR(){$('rmLink').textContent=remoteUrl();qr($('qr'),remoteUrl(),440)}
+function openRm(e){e&&e.stopPropagation();drawQR();setConn();openSheet('rm');wsOpen()}
 $('remoteBtn').onclick=openRm;
 $('remoteBtn2').onclick=openRm;
 $('rmClose').onclick=()=>closeSheet('rm');
 $('rmCopy').onclick=async()=>{const b=$('rmCopy');try{await navigator.clipboard.writeText(remoteUrl());b.innerHTML='<svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:#1a7f37;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle"><path d="M20 6 9 17l-5-5"/></svg>';b.setAttribute('aria-label','Скопировано')}catch(e){b.textContent='Ошибка'}setTimeout(()=>{b.textContent='Копировать';b.removeAttribute('aria-label')},1500)};
-$('rmNew').onclick=()=>{topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}catch(e){}setConn(false);connect();drawQR()};
-connect();
+$('rmNew').onclick=()=>{topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}catch(e){}remotes=0;remoteOn=false;wsSend({t:'join',room:topic,role:'prompter'});setConn();drawQR()};
+
+/* ---------- sync of scripts between devices ----------
+   localStorage stays the source of truth. Edited / deleted scripts are marked dirty and pushed
+   when online; the server answers with everything changed since our last seq. Last write wins by t. */
+const YK='prompter-sync';
+const Y={key:'',seq:0,dirty:{},gone:{},dev:''};
+try{Object.assign(Y,JSON.parse(localStorage.getItem(YK)||'{}'))}catch(e){}
+if(!Y.dev)Y.dev=rid().slice(0,12);
+const ysave=()=>{try{localStorage.setItem(YK,JSON.stringify(Y))}catch(e){}};
+ysave();
+let yBusy=false,yAgain=false,yT=0,yState=Y.key?'busy':'off',yDrop=null;
+const nDirty=()=>Object.keys(Y.dirty).length;
+function touch(id){if(!Y.key)return;Y.dirty[id]=1;ysave();syncSoon()}
+function drop(id){if(!Y.key)return;Y.gone[id]=Date.now();Y.dirty[id]=1;ysave();syncSoon()}
+function syncSoon(ms=1500){if(!Y.key||!SRV)return;clearTimeout(yT);yT=setTimeout(sync,ms)}
+async function sync(){
+  if(!Y.key||!SRV)return;
+  if(yBusy){yAgain=true;return}
+  clearTimeout(yT);
+  if(navigator.onLine===false){yState='offline';ySet();return}
+  yBusy=true;yState='busy';ySet();
+  const key=Y.key,sent={},changes=[];
+  for(const id of Object.keys(Y.dirty)){
+    const s=S.scripts.find(x=>x.id===id);
+    if(s){changes.push({id,text:s.text,t:s.t});sent[id]=s.t}
+    else if(Y.gone[id]){changes.push({id,t:Y.gone[id],del:1});sent[id]=Y.gone[id]}
+    else delete Y.dirty[id];
+  }
+  try{
+    const r=await fetch(SRV+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,since:Y.seq,changes,dev:Y.dev})});
+    if(Y.key!==key)return;
+    if(r.status===404){yForget();toast('Синхронизация отключена: на сервере её больше нет');return}
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    for(const id in sent){const s=S.scripts.find(x=>x.id===id),t=s?s.t:Y.gone[id];if(t===sent[id]){delete Y.dirty[id];if(!s)delete Y.gone[id]}}
+    applyRemote(d.changes||[]);
+    if(yDrop){const i=S.scripts.findIndex(x=>x.id===yDrop.id);if(i>=0&&S.scripts.length>1&&S.scripts[i].t===yDrop.t){S.scripts.splice(i,1);if(S.cur===yDrop.id){S.cur=[...S.scripts].sort((a,b)=>b.t-a.t)[0].id;if(!inPrompt())loadCur()}save();edHead()}yDrop=null}
+    Y.seq=d.seq|0;ysave();
+    yState='ok';if(nDirty())yAgain=true;
+  }catch(e){
+    if(Y.key===key){yState=navigator.onLine===false?'offline':'err';yT=setTimeout(sync,20000)}
+  }finally{yBusy=false;ySet();if(yAgain){yAgain=false;syncSoon(300)}}
+}
+function applyRemote(list){
+  let any=false,curCh=false;
+  for(const c of list){
+    const i=S.scripts.findIndex(x=>x.id===c.id),loc=S.scripts[i];
+    if(c.del){if(loc&&loc.t<=c.t){S.scripts.splice(i,1);delete Y.dirty[c.id];any=true;if(c.id===S.cur)curCh=true}continue}
+    if(Y.gone[c.id]&&Y.gone[c.id]>=c.t)continue;
+    if(loc){if(c.t>loc.t){loc.text=String(c.text);loc.t=c.t;delete Y.dirty[c.id];any=true;if(c.id===S.cur)curCh=true}}
+    else{S.scripts.push({id:c.id,text:String(c.text),t:c.t});any=true}
+  }
+  if(!any)return;
+  if(!S.scripts.length)S.scripts=[{id:uid(),text:'',t:Date.now()}];
+  if(!S.scripts.some(x=>x.id===S.cur)){S.cur=[...S.scripts].sort((a,b)=>b.t-a.t)[0].id;curCh=true}
+  save();
+  if(curCh&&!inPrompt()){
+    const f=document.activeElement===txt,a=txt.selectionStart,b=txt.selectionEnd;loadCur();
+    if(f){const L=txt.value.length;txt.setSelectionRange(Math.min(a,L),Math.min(b,L))}
+  }else edHead();
+  if(!$('sc').classList.contains('hide'))renderSc();
+}
+function yStart(key,join){
+  yDrop=null;
+  if(join&&S.scripts.length===1){const s=S.scripts[0];if(!s.text.trim()||s.text===SAMPLE)yDrop={id:s.id,t:s.t}}
+  Y.key=key;Y.seq=0;Y.gone={};Y.dirty={};
+  S.scripts.forEach(s=>{if(!yDrop||s.id!==yDrop.id)Y.dirty[s.id]=1});
+  ysave();wsSend({t:'watch',key,dev:Y.dev});
+  yState='busy';ySet();sync();
+}
+function yForget(){Y.key='';Y.seq=0;Y.dirty={};Y.gone={};ysave();wsSend({t:'watch',key:''});yState='off';clearTimeout(yT);clearTimeout(pairT);ySet()}
+
+const IC={
+  cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  check:'<path d="m17 15-5.5 5.5L9 18"/><path d="M5 17.743A7 7 0 1 1 15.71 10h1.79a4.5 4.5 0 0 1 1.5 8.742"/>',
+  off:'<path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>'};
+const YL={off:'Синхронизация',ok:'Синхронизировано',busy:'Синхронизирую…',offline:'Нет сети — всё сохранено здесь',err:'Сервер недоступен — всё сохранено здесь'};
+function ySet(){
+  const b=$('syBtn');b.classList.toggle('hide',!SRV);
+  b.className=b.className.replace(/\b(ok|busy|offline|err)\b/g,'').trim();if(yState!=='off')b.classList.add(yState);
+  $('syIc').innerHTML=`<svg class="i" viewBox="0 0 24 24">${IC[yState==='ok'?'check':(yState==='offline'||yState==='err')?'off':'cloud']}</svg>`;
+  $('syLbl').textContent=YL[yState];b.title=YL[yState];b.setAttribute('aria-label',YL[yState]);
+  $('syOff').classList.toggle('hide',!!Y.key);$('syOn').classList.toggle('hide',!Y.key);$('syOffBtn').classList.toggle('hide',!Y.key);
+  const n=S.scripts.length;
+  $('syState').textContent=yState==='ok'?`Синхронизировано · ${pl(n,'сценарий','сценария','сценариев')}`:YL[yState];
+}
+const syncUrl=()=>baseUrl()+'#sync='+Y.key;
+let pairT=0;
+function yMsg(t,err){const m=$('syMsg');m.textContent=t||'';m.classList.toggle('err',!!err)}
+async function yPair(){
+  clearTimeout(pairT);if(!Y.key||$('sy').classList.contains('hide'))return;
+  qr($('syQr'),syncUrl(),400);
+  try{
+    const r=await fetch(SRV+'/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:Y.key})});
+    if(r.status===404){yForget();yMsg('Синхронизация на сервере не найдена',true);return}
+    if(!r.ok)throw 0;
+    const d=await r.json();$('syPair').textContent=d.code.slice(0,3)+' '+d.code.slice(3);$('syPairNote').textContent='Код действует 10 минут';
+    pairT=setTimeout(yPair,9*60000);
+  }catch(e){$('syPair').textContent='··· ···';$('syPairNote').textContent='Код появится, когда будет связь. QR работает и так.'}
+}
+$('syBtn').onclick=()=>{yMsg('');$('syCode').value='';ySet();openSheet('sy');yPair();if(Y.key)sync()};
+$('syClose').onclick=()=>{clearTimeout(pairT);closeSheet('sy')};
+$('syEnable').onclick=async()=>{
+  const b=$('syEnable');b.disabled=true;yMsg('');
+  try{const r=await fetch(SRV+'/api/space',{method:'POST'});if(!r.ok)throw 0;const d=await r.json();yStart(d.key,false);yPair()}
+  catch(e){yMsg('Нет связи с сервером. Попробуй, когда будет интернет.',true)}
+  b.disabled=false;
+};
+$('syCode').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,6);e.target.value=d.length>3?d.slice(0,3)+' '+d.slice(3):d});
+$('syCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('syJoin').click()});
+$('syJoin').onclick=async()=>{
+  const code=$('syCode').value.replace(/\D/g,'');
+  if(code.length!==6){yMsg('Код — 6 цифр',true);return}
+  const b=$('syJoin');b.disabled=true;yMsg('');
+  try{
+    const r=await fetch(SRV+'/api/pair/'+code);
+    if(r.status===404)yMsg('Код не подошёл или устарел. Возьми новый на другом устройстве.',true);
+    else if(r.status===429)yMsg('Слишком много попыток, подожди минуту',true);
+    else if(!r.ok)throw 0;
+    else{const d=await r.json();yStart(d.key,true);yMsg('Готово — устройства связаны');yPair()}
+  }catch(e){yMsg('Нет связи с сервером. Попробуй, когда будет интернет.',true)}
+  b.disabled=false;
+};
+$('syOffBtn').onclick=()=>{
+  const b=$('syOffBtn');
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно отключить?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Отключить'},3000);return}
+  b.classList.remove('sure');b.textContent='Отключить';
+  yForget();yMsg('Отключено. Сценарии остались на этом устройстве.');
+};
+// opened by the QR code of another device: #sync=<key>
+{
+  const m=location.hash.match(/^#sync=([A-Za-z0-9_-]{22,64})$/);
+  if(m&&SRV){
+    history.replaceState(null,'',baseUrl());
+    if(m[1]!==Y.key&&(!Y.key||confirm('Подключить это устройство к другой синхронизации?'))){yStart(m[1],true);toast('Синхронизация включена')}
+  }
+}
+ySet();
+setInterval(()=>{if(Y.key&&!document.hidden)sync()},5*60000);
+wsOpen();
+if(Y.key)sync();
 
 /* ---------- offline ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
