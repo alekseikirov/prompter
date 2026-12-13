@@ -73,7 +73,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .ctl b{color:var(--ink);font-weight:600;min-width:2.4em;text-align:center;font-size:15px}
 .ctl button{min-width:44px;padding:0;font-size:20px;line-height:1}
 #play{background:var(--acc);color:#111;border:0;font-weight:700;min-width:64px;font-size:20px}
-.sp{flex:1}
+#bar{gap:6px;align-items:stretch;max-height:75%;overflow-y:auto;background:#fafaf8!important;padding-top:8px}
+#prompt.dk #bar{background:#141417!important}
+#bar button{min-height:40px;min-width:40px;padding:0 10px}
+#bar .ctl button{min-width:40px;padding:0}
+.grp{display:flex;flex-direction:column;gap:3px;padding:4px 6px 6px;border-radius:14px;background:rgba(0,0,0,.04)}
+#prompt.dk .grp{background:rgba(255,255,255,.06)}
+.grp>span{font-size:12px;font-weight:600;color:var(--dim);padding-left:4px}
+#prompt.dk .grp>span{color:#9a978f}
+.grp>div{display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap}
+#bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#bar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#play svg{width:26px;height:26px}
+
 #prog{position:absolute;top:0;left:0;height:3px;background:var(--acc);width:0}
 </style>
 <section id="prompt" class="hide">
@@ -85,21 +97,30 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   </div>
   <div id="prog"></div>
   <div id="bar">
-    <button id="back" aria-label="К тексту">✎</button>
-    <button id="play" aria-label="Старт или пауза">▶</button>
-    <button id="top" aria-label="В начало">⤒</button>
-    <div class="ctl">Текст <button data-k="size" data-d="-1">−</button><b id="v-size"></b><button data-k="size" data-d="1">+</button></div>
-    <div class="ctl">Скорость <button data-k="speed" data-d="-1">−</button><b id="v-speed"></b><button data-k="speed" data-d="1">+</button></div>
-    <div class="ctl">Ширина <button data-k="width" data-d="-1">−</button><b id="v-width"></b><button data-k="width" data-d="1">+</button></div>
-    <div class="ctl">Строка <button data-k="line" data-d="-1">↑</button><b id="v-line"></b><button data-k="line" data-d="1">↓</button></div>
-    <span class="sp"></span>
-    <button id="themeBtn" aria-label="Тема"><i>A</i><span id="themeName"></span></button>
-    <button id="guideBtn" aria-label="Линия чтения">―</button>
-    <button id="align" aria-label="Выравнивание">≡</button>
-    <button id="mirror" aria-label="Зеркально">⇋</button>
-    <button id="fs" aria-label="Во весь экран">⛶</button>
-    <button id="remoteBtn" aria-label="Пульт">Пульт</button>
-    <button id="hidebar" aria-label="Скрыть панель">▾</button>
+    <div class="grp"><span>Управление</span><div>
+      <button id="back" aria-label="К тексту" title="К тексту"><svg viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg></button>
+      <button id="play" aria-label="Старт или пауза"><svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg></button>
+      <button id="top" aria-label="В начало" title="В начало"><svg viewBox="0 0 24 24"><path d="M5 3h14" /><path d="m18 13-6-6-6 6" /><path d="M12 7v14" /></svg></button>
+    </div></div>
+    <div class="grp"><span>Ещё</span><div>
+      <button id="remoteBtn" aria-label="Пульт"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /><path d="M12 18h.01" /></svg> Пульт</button>
+      <button id="hidebar" aria-label="Скрыть панель" title="Скрыть панель"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 15h18" /><path d="m15 8-3 3-3-3" /></svg></button>
+    </div></div>
+    <div class="grp"><span>Чтение</span><div>
+      <div class="ctl">Скорость <button data-k="speed" data-d="-1" aria-label="Медленнее"><svg viewBox="0 0 24 24"><path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4z" /><path d="M4.82 7.9 8 10" /><path d="M15.18 7.9 12 10" /><path d="M16.93 10H20a2 2 0 0 1 0 4H2" /></svg></button><b id="v-speed"></b><button data-k="speed" data-d="1" aria-label="Быстрее"><svg viewBox="0 0 24 24"><path d="M13 16a3 3 0 0 1 2.24 5" /><path d="M18 12h.01" /><path d="M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3" /><path d="M20 8.54V4a2 2 0 1 0-4 0v3" /><path d="M7.612 12.524a3 3 0 1 0-1.6 4.3" /></svg></button></div>
+      <div class="ctl">Строка <button data-k="line" data-d="-1" aria-label="Строку выше"><svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6" /></svg></button><b id="v-line"></b><button data-k="line" data-d="1" aria-label="Строку ниже"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></button></div>
+      <button id="guideBtn" aria-label="Линия чтения" title="Линия чтения"><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>
+    </div></div>
+    <div class="grp"><span>Текст</span><div>
+      <div class="ctl">Размер <button data-k="size" data-d="-1" aria-label="Меньше"><svg viewBox="0 0 24 24"><path d="m14 12 4 4 4-4" /><path d="M18 16V7" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg></button><b id="v-size"></b><button data-k="size" data-d="1" aria-label="Больше"><svg viewBox="0 0 24 24"><path d="m14 11 4-4 4 4" /><path d="M18 16V7" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg></button></div>
+      <div class="ctl">Ширина <button data-k="width" data-d="-1" aria-label="Уже"><svg viewBox="0 0 24 24"><path d="M12 10V8" /><path d="M12 16v-2" /><path d="M12 22v-2" /><path d="M12 4V2" /><path d="M16 12h6" /><path d="m19 15-3-3 3-3" /><path d="M2 12h6" /><path d="m5 15 3-3-3-3" /></svg></button><b id="v-width"></b><button data-k="width" data-d="1" aria-label="Шире"><svg viewBox="0 0 24 24"><path d="M12 10V8" /><path d="M12 16v-2" /><path d="M12 22v-2" /><path d="M12 4V2" /><path d="m19 15 3-3-3-3" /><path d="M22 12h-6" /><path d="m5 15-3-3 3-3" /><path d="M8 12H2" /></svg></button></div>
+      <button id="align" aria-label="Выравнивание" title="Выравнивание"><svg viewBox="0 0 24 24"><path d="M21 5H3" /><path d="M15 12H3" /><path d="M17 19H3" /></svg></button>
+    </div></div>
+    <div class="grp"><span>Вид</span><div>
+      <button id="themeBtn" aria-label="Тема"><i>A</i><span id="themeName"></span></button>
+      <button id="mirror" aria-label="Зеркально" title="Зеркально"><svg viewBox="0 0 24 24"><path d="M10 12H8" /><path d="M16 12h-2" /><path d="M22 12h-2" /><path d="M4 12H2" /><path d="M7.298 20.288A1 1 0 0 0 8 22h8a1 1 0 0 0 .703-1.712l-3.991-3.99a1 1 0 0 0-1.424-.001z" /><path d="M7.298 3.712A1 1 0 0 1 8 2h8a1 1 0 0 1 .703 1.712l-3.991 3.99a1 1 0 0 1-1.424.001z" /></svg></button>
+      <button id="fs" aria-label="Во весь экран" title="Во весь экран"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></svg></button>
+    </div></div>
   </div>
 </section>
 
@@ -146,6 +167,7 @@ const SAMPLE=`Привет! Это пример текста — замени е
 Поверни телефон — текст перестроится под горизонтальный экран, место в тексте сохранится.`;
 const S={size:9,speed:4,width:8,line:2,align:'left',mirror:false,guide:true,theme:'light',text:SAMPLE};
 const THEMES={light:{bg:'#ffffff',ink:'#111111',name:'Светлая'},dark:{bg:'#000000',ink:'#ededed',name:'Тёмная'},yellow:{bg:'#000000',ink:'#ffd60a',name:'Жёлтая'}};
+const ICS='<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>',ICP='<svg viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg>';
 const TORDER=['light','dark','yellow'];
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -204,10 +226,10 @@ function tick(t){
 async function lock(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}}
 function play(){
   if(playing)return;
-  playing=true;$('play').textContent='❚❚';last=performance.now();
+  playing=true;$('play').innerHTML=ICP;last=performance.now();
   requestAnimationFrame(tick);lock();autohide();
 }
-function pause(){playing=false;$('play').textContent='▶';showBar(false)}
+function pause(){playing=false;$('play').innerHTML=ICS;showBar(false)}
 function toggle(){playing?pause():countdown()}
 let cd=0;
 function countdown(){
@@ -282,7 +304,7 @@ function connect(){
   }catch(e){setConn(false)}
 }
 const inPrompt=()=>!$('prompt').classList.contains('hide');
-function stop(){playing=false;$('play').textContent='▶'}
+function stop(){playing=false;$('play').innerHTML=ICS}
 function bump(k,d){const[lo,hi]=LIM[k];S[k]=Math.min(hi,Math.max(lo,S[k]+d));save();layout()}
 function cmd(c){
   if(!inPrompt()){if(c==='toggle'||c==='play')$('go').click();else return;if(c==='toggle')return}
