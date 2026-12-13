@@ -17,7 +17,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,input,textarea,select{font:inherit;color:inherit}
-button{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button{touch-action:manipulation;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -115,15 +115,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .ctl.own{flex-basis:auto!important}
 .dv.pre{display:block!important;margin-left:auto!important;margin-right:auto!important}
 .grp>div:has(.dv.pre){justify-content:flex-start}
+#panel>.grp:nth-child(2)>div{justify-content:space-between!important}#panel>.grp:nth-child(2) .dv.pre{margin:0!important}
 #play svg{width:24px;height:24px}
 }
 .dv{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 #prompt.dk .dv{background:#34343a}
 @media (min-width:700px) and (max-width:1459px){
-#panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"u v" "t t";gap:6px;width:100%}
+#panel{display:grid;gap:6px;width:100%}
 #panel>.grp:nth-child(1){grid-area:u}#panel>.grp:nth-child(2){grid-area:t}#panel>.grp:nth-child(3){grid-area:v}
-.grp>div{flex-wrap:nowrap}
 .grp>div:has(.dv:not(.pre)){justify-content:space-between}
+}
+@media (min-width:700px) and (max-width:999px){
+#panel{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"u v" "t t"}
+#panel>.grp:nth-child(2) .ctl.own{flex-basis:auto!important}
+#panel>.grp:nth-child(2) .dv.pre{display:block!important}
+}
+@media (min-width:1000px) and (max-width:1459px){
+#panel{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"u t v"}
+#panel>.grp:nth-child(2) .ctl.own{flex-basis:auto!important}
+#panel>.grp:nth-child(2) .dv.pre{display:none!important}
+#panel>.grp:nth-child(2) .ctl:not(.own){flex-basis:100%}
+#panel>.grp:nth-child(2) .ctl .lb{min-width:64px}
 }
 @media (max-width:699px){
 #panel{display:flex;flex-direction:column;gap:16px;width:100%;padding:16px;border-radius:14px;background:#f1f1f1}
@@ -157,8 +169,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     </div></div>
     <div class="grp"><span>Текст</span><div>
       <div class="ctl"><span class="lb">Размер</span><button data-k="size" data-d="-1" aria-label="Меньше"><svg viewBox="0 0 24 24"><path d="m14 12 4 4 4-4" /><path d="M18 16V7" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg></button><b id="v-size"></b><button data-k="size" data-d="1" aria-label="Больше"><svg viewBox="0 0 24 24"><path d="m14 11 4-4 4 4" /><path d="M18 16V7" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg></button></div>
-      <i class="dv"></i>
-      <div class="ctl"><span class="lb">Ширина</span><button data-k="width" data-d="-1" aria-label="Уже"><svg viewBox="0 0 24 24"><path d="M12 10V8" /><path d="M12 16v-2" /><path d="M12 22v-2" /><path d="M12 4V2" /><path d="M16 12h6" /><path d="m19 15-3-3 3-3" /><path d="M2 12h6" /><path d="m5 15 3-3-3-3" /></svg></button><b id="v-width"></b><button data-k="width" data-d="1" aria-label="Шире"><svg viewBox="0 0 24 24"><path d="M12 10V8" /><path d="M12 16v-2" /><path d="M12 22v-2" /><path d="M12 4V2" /><path d="m19 15 3-3-3-3" /><path d="M22 12h-6" /><path d="m5 15-3-3 3-3" /><path d="M8 12H2" /></svg></button></div>
+      <i class="dv pre"></i>
+      <div class="ctl own"><span class="lb">Ширина</span><button data-k="width" data-d="-1" aria-label="Уже"><svg viewBox="0 0 24 24"><path d="M12 10V8" /><path d="M12 16v-2" /><path d="M12 22v-2" /><path d="M12 4V2" /><path d="M16 12h6" /><path d="m19 15-3-3 3-3" /><path d="M2 12h6" /><path d="m5 15 3-3-3-3" /></svg></button><b id="v-width"></b><button data-k="width" data-d="1" aria-label="Шире"><svg viewBox="0 0 24 24"><path d="M12 10V8" /><path d="M12 16v-2" /><path d="M12 22v-2" /><path d="M12 4V2" /><path d="m19 15 3-3-3-3" /><path d="M22 12h-6" /><path d="m5 15-3-3 3-3" /><path d="M8 12H2" /></svg></button></div>
       <i class="dv"></i>
       <button id="align" aria-label="Выравнивание" title="Выравнивание"><svg viewBox="0 0 24 24"><path d="M21 5H3" /><path d="M15 12H3" /><path d="M17 19H3" /></svg></button>
     </div></div>
@@ -271,7 +283,7 @@ function tick(t){
   const dt=Math.min(.1,(t-last)/1000);last=t;
   pos+=dt*fontPx()*S.speed*0.12;
   draw();
-  if(pos>=maxPos()-innerHeight*0.6){pause();return}
+  if(atEnd()){pause();return}
   requestAnimationFrame(tick);
 }
 async function lock(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}}
@@ -280,11 +292,14 @@ function play(){
   playing=true;$('play').innerHTML=ICP;last=performance.now();
   requestAnimationFrame(tick);lock();autohide();
 }
-function pause(){playing=false;$('play').innerHTML=ICS;showBar(false)}
-function toggle(){playing?pause():countdown()}
 let cd=0;
+function cancelCd(){if(cd){clearInterval(cd);cd=0;$('count').classList.add('hide')}}
+const atEnd=()=>pos>=maxPos()-innerHeight*0.6-1;
+function pause(){cancelCd();playing=false;$('play').innerHTML=ICS;showBar(false)}
+function toggle(){(playing||cd)?pause():countdown()}
 function countdown(){
   if(cd)return;
+  if(atEnd()){pos=0;draw()}
   const c=$('count');let n=3;c.textContent=n;c.classList.remove('hide');
   cd=setInterval(()=>{n--;if(n>0){c.textContent=n}else{clearInterval(cd);cd=0;c.classList.add('hide');play()}},700);
 }
@@ -325,10 +340,11 @@ const stage=$('stage');let sy=0,sp=0,moved=false,wasPlaying=false;
 stage.addEventListener('pointerdown',e=>{sy=e.clientY;sp=pos;moved=false;wasPlaying=playing;stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!stage.hasPointerCapture(e.pointerId))return;const d=sy-e.clientY;if(Math.abs(d)>8){moved=true;if(playing){playing=false}pos=sp+d;draw()}});
 stage.addEventListener('pointerup',e=>{
-  if(!moved){if(bar.classList.contains('off')){showBar()}else toggle()}
+  if(!moved){if(playing||cd)pause();else if(bar.classList.contains('off'))showBar();else countdown()}
   else if(wasPlaying){play()}
 });
 addEventListener('wheel',e=>{if($('prompt').classList.contains('hide'))return;pos+=e.deltaY;draw()},{passive:true});
+addEventListener('keyup',e=>{if(e.code==='Space'&&!$('prompt').classList.contains('hide')&&e.target.closest&&e.target.closest('button'))e.preventDefault()});
 addEventListener('keydown',e=>{
   if($('prompt').classList.contains('hide'))return;
   if(e.code==='Space'){e.preventDefault();toggle()}
@@ -364,13 +380,13 @@ function connect(){
   }catch(e){setConn(false)}
 }
 const inPrompt=()=>!$('prompt').classList.contains('hide');
-function stop(){playing=false;$('play').innerHTML=ICS}
+function stop(){cancelCd();playing=false;$('play').innerHTML=ICS}
 function bump(k,d){const[lo,hi]=LIM[k];S[k]=Math.min(hi,Math.max(lo,S[k]+d));save();layout()}
 function cmd(c){
   if(!inPrompt()){if(c==='toggle'||c==='play')$('go').click();else return;if(c==='toggle')return}
   const step=fontPx()*1.3*3;
   switch(c){
-    case 'toggle':playing?stop():countdown();break;
+    case 'toggle':(playing||cd)?stop():countdown();break;
     case 'play':if(!playing)countdown();break;
     case 'pause':stop();break;
     case 'faster':bump('speed',1);break;
