@@ -74,7 +74,7 @@ async function api(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname, ip = ipOf(req);
   if (req.method === 'OPTIONS') return send(res, 204, {});
-  if (req.method === 'GET' && (p === '/' || p === '/health')) return send(res, 200, { ok: true, name: 'prompter-server' });
+  if (req.method === 'GET' && (p === '/' || p === '/health')) return send(res, 200, { ok: true, name: 'prompter-server', store: process.env.DATABASE_URL ? 'postgres' : 'memory' });
 
   if (req.method === 'POST' && p === '/api/space') {
     if (limited('space', ip, 30, 3600_000)) return send(res, 429, { error: 'rate' });

@@ -10,13 +10,17 @@ REMOTE = (ROOT / 'remote.html').as_uri()
 def free_port():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
 
-PORT = free_port()
-SRV = f'http://localhost:{PORT}'
-env = dict(os.environ, PORT=str(PORT)); env.pop('DATABASE_URL', None)
-proc = subprocess.Popen(['node', str(ROOT / 'server' / 'index.js')], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-for _ in range(50):
-    try: socket.create_connection(('127.0.0.1', PORT), timeout=0.2).close(); break
-    except OSError: time.sleep(0.1)
+# PROMPTER_TEST_SERVER=https://… runs the same checks against a deployed server
+SRV = os.environ.get('PROMPTER_TEST_SERVER', '').rstrip('/')
+proc = None
+if not SRV:
+    PORT = free_port()
+    SRV = f'http://localhost:{PORT}'
+    env = dict(os.environ, PORT=str(PORT)); env.pop('DATABASE_URL', None)
+    proc = subprocess.Popen(['node', str(ROOT / 'server' / 'index.js')], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for _ in range(50):
+        try: socket.create_connection(('127.0.0.1', PORT), timeout=0.2).close(); break
+        except OSError: time.sleep(0.1)
 
 INIT = f"""
 window.PROMPTER_SERVER='{SRV}';
@@ -121,9 +125,9 @@ try:
         check('C: disconnected, scripts kept', not C.is_visible('#syOffBtn') and C.is_visible('#syEnable') and 'версия Б' in C.input_value('#txt'))
         C.click('#syClose')
         A.fill('#txt', 'Сценарий А\nпосле отключения C')
-        B.wait_for_timeout(2500)
+        check('B: still receives', wait(B, "document.getElementById('txt').value.includes('после отключения')", 8000))
+        C.wait_for_timeout(500)
         check('C: no longer receives', 'версия Б' in C.input_value('#txt'))
-        check('B: still receives', 'после отключения' in B.input_value('#txt'))
 
         # ---------- remote over WebSocket, end to end ----------
         topic = J(A, "localStorage.getItem('prompter-topic')")
@@ -150,7 +154,7 @@ try:
         check('no JS errors', not errs, '; '.join(errs[:3]))
         b.close()
 finally:
-    proc.terminate()
+    if proc: proc.terminate()
 
 fails = [r for r in R if not r[1]]
 for n, ok, info in R:

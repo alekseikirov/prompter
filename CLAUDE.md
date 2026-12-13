@@ -10,7 +10,7 @@ UI language is Russian. The owner is a product/UX designer: match visual details
 - `index.html` — the whole prompter app (editor + reading screen + dialogs), one self-contained file: CSS + HTML + one inline script.
 - `remote.html` — the phone remote. Opened via QR code / link `remote.html#<topic>`.
 - `config.js` — `window.PROMPTER_SERVER`, the server address (used by both pages; empty = no remote and no sync). Network-first in the service worker.
-- `server/` — Node server for Railway (`index.js` HTTP + WebSocket, `store.js` Postgres or in-memory). Deploy steps in `server/README.md`.
+- `server/` — Node server, deployed on Railway at https://prompter-production-ac553d49.up.railway.app (project `independent-perfection`, service `prompter`, root dir `server`, Postgres; `GET /health` shows the store) (`index.js` HTTP + WebSocket, `store.js` Postgres or in-memory). Deploy steps in `server/README.md`.
 - `sw.js` — service worker for offline use. Bump `CACHE` when changing cached file names.
 - `manifest.webmanifest`, `*.png` — app icons. `apple-touch-icon.png` and `remote-icon.png` must stay square and opaque (iOS rounds them itself); `favicon.png`, `remote-favicon.png`, `icon-*-round.png` are rounded with transparency; `icon-maskable-512.png` is for Android.
 - `tests/` — Playwright test suites (see below).
@@ -50,7 +50,7 @@ python tests/test_features.py  # 76 checks: scripts, markup, sections, focus, fo
 cd server && npm install && cd .. && python tests/test_sync.py   # 36 checks end to end with the real server: pairing, live sync, deletion, offline, conflicts, QR link, remote
 ```
 
-`test_core` / `test_features` replace `WebSocket`, `QRCode` and `SpeechRecognition` with fakes, so they need no network. `test_sync` starts `server/index.js` in memory mode on a free port. Python Playwright must match the preinstalled browser (e.g. `pip install playwright==<version of node playwright>`). Run both after every change; also check the panel visually at 393, 820, 1180 and 1512px widths, light and dark themes.
+`test_core` / `test_features` replace `WebSocket`, `QRCode` and `SpeechRecognition` with fakes, so they need no network. `test_sync` starts `server/index.js` in memory mode on a free port; with `PROMPTER_TEST_SERVER=https://…` it runs against a deployed server instead. Python Playwright must match the preinstalled browser (e.g. `pip install playwright==<version of node playwright>`). Run both after every change; also check the panel visually at 393, 820, 1180 and 1512px widths, light and dark themes.
 
 ## Next (discussed, not done)
 
