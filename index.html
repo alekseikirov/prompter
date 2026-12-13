@@ -45,6 +45,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <span id="stat"></span>
     <span style="flex:1"></span>
     <button class="ghost" id="clear">Очистить</button>
+    <button id="remoteBtn2">Пульт</button>
   </div>
 </section>
 
@@ -91,9 +92,38 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <button id="align" aria-label="Выравнивание">≡</button>
     <button id="mirror" aria-label="Зеркально">⇋</button>
     <button id="fs" aria-label="Во весь экран">⛶</button>
+    <button id="remoteBtn" aria-label="Пульт">Пульт</button>
     <button id="hidebar" aria-label="Скрыть панель">▾</button>
   </div>
 </section>
+
+<style>
+#rm{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:10;padding:16px}
+#rm .box{background:#fff;border-radius:18px;padding:22px;max-width:380px;width:100%;text-align:center;max-height:100%;overflow:auto}
+#rm h2{margin:0 0 6px;font-size:26px;line-height:1.1}
+#rm p{margin:6px 0;color:var(--dim);font-size:15px}
+#qr{display:grid;place-items:center;margin:14px auto;width:220px;height:220px}
+#qr img,#qr canvas{width:220px!important;height:220px!important}
+#rmLink{font-size:13px;overflow-wrap:anywhere}
+#rm .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#rmClose{background:var(--acc);border:0;font-weight:700}
+#rmState{font-weight:600;color:var(--ink)!important}
+</style>
+<div id="rm" class="hide" role="dialog" aria-label="Пульт">
+  <div class="box">
+    <h2>Пульт</h2>
+    <p>Отсканируй QR-код камерой основного телефона — откроется пульт.</p>
+    <div id="qr"></div>
+    <p id="rmLink"></p>
+    <p id="rmState">Подключаюсь…</p>
+    <div class="btns">
+      <button id="rmCopy">Скопировать ссылку</button>
+      <button id="rmNew">Новый код</button>
+      <button id="rmClose">Готово</button>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
 {
@@ -212,7 +242,62 @@ addEventListener('keydown',e=>{
 });
 let rt=0;
 addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>layout(true),80)});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('prompt').classList.contains('hide'))lock();else if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){if(!$('prompt').classList.contains('hide'))lock();if(!es||es.readyState===2)connect()}
+  else if(document.hidden)pause();
+});
+
+// ---- remote control via ntfy.sh ----
+const TKEY='prompter-topic';
+const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>(b%36).toString(36)).join('');
+let topic='';try{topic=localStorage.getItem(TKEY)||''}catch(e){}
+if(!topic){topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}catch(e){}}
+const remoteUrl=()=>new URL('remote.html',location.href.split('#')[0]).href.split('?')[0]+'#'+topic;
+let es=null;
+function setConn(v){
+  $('remoteBtn').style.borderColor=$('remoteBtn2').style.borderColor=v?'var(--acc)':'';
+  $('rmState').textContent=v?'Суфлёр на связи — можно управлять':'Подключаюсь…';
+}
+function connect(){
+  try{
+    if(es)es.close();
+    es=new EventSource('https://ntfy.sh/'+topic+'/sse');
+    es.onopen=()=>setConn(true);
+    es.onerror=()=>setConn(false);
+    es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='message'&&m.message)cmd(m.message.trim())}catch(_){}};
+  }catch(e){setConn(false)}
+}
+const inPrompt=()=>!$('prompt').classList.contains('hide');
+function stop(){playing=false;$('play').textContent='▶'}
+function bump(k,d){const[lo,hi]=LIM[k];S[k]=Math.min(hi,Math.max(lo,S[k]+d));save();layout()}
+function cmd(c){
+  if(!inPrompt()){if(c==='toggle'||c==='play')$('go').click();else return;if(c==='toggle')return}
+  const step=fontPx()*1.3*3;
+  switch(c){
+    case 'toggle':playing?stop():countdown();break;
+    case 'play':if(!playing)countdown();break;
+    case 'pause':stop();break;
+    case 'faster':bump('speed',1);break;
+    case 'slower':bump('speed',-1);break;
+    case 'bigger':bump('size',1);break;
+    case 'smaller':bump('size',-1);break;
+    case 'back':pos-=step;draw();break;
+    case 'fwd':pos+=step;draw();break;
+    case 'top':stop();pos=0;draw();break;
+  }
+}
+function drawQR(){
+  const q=$('qr');q.innerHTML='';
+  $('rmLink').textContent=remoteUrl();
+  try{new QRCode(q,{text:remoteUrl(),width:440,height:440,correctLevel:QRCode.CorrectLevel.M})}catch(e){q.textContent='QR не загрузился — открой ссылку ниже'}
+}
+function openRm(e){e&&e.stopPropagation();if(playing)stop();drawQR();$('rm').classList.remove('hide')}
+$('remoteBtn').onclick=openRm;
+$('remoteBtn2').onclick=openRm;
+$('rmClose').onclick=()=>$('rm').classList.add('hide');
+$('rmCopy').onclick=async()=>{try{await navigator.clipboard.writeText(remoteUrl());$('rmCopy').textContent='Скопировано'}catch(e){$('rmCopy').textContent='Не вышло'}setTimeout(()=>$('rmCopy').textContent='Скопировать ссылку',1500)};
+$('rmNew').onclick=()=>{topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}catch(e){}setConn(false);connect();drawQR()};
+connect();
 }
 </script>
 </body>

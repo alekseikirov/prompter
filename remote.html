@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Пульт суфлёра</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Пульт">
+<meta name="theme-color" content="#ffffff">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#111;--dim:#6b6860;--panel:#f2f1ed;--line:#dcdad3;--acc:#f2b400}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+main{height:100%;display:flex;flex-direction:column;gap:10px;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));max-width:520px;margin:0 auto}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+h1{font-size:28px;line-height:1.05;margin:0}
+#st{font-size:14px;color:var(--dim)}
+#st.ok{color:#1a7f37}#st.err{color:#c1121f}
+.grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr 1fr 1fr;gap:10px}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:18px;font-size:20px;min-height:64px;cursor:pointer;transition:transform .08s,background .08s}
+button:active{transform:scale(.97);background:#e6e4dd}
+button small{display:block;font-size:13px;font-weight:500;color:var(--dim)}
+#toggle{grid-column:1/-1;background:var(--acc);border:0;font-size:30px}
+#toggle:active{background:#dba300}
+.wide{grid-column:1/-1}
+#none{flex:1;display:grid;place-items:center;text-align:center;color:var(--dim);padding:20px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Пульт</h1><span id="st">Готов</span></header>
+  <div id="none" class="hide">Открой пульт по QR-коду: на суфлёре нажми «Пульт».</div>
+  <div class="grid" id="grid">
+    <button id="toggle" data-c="toggle">Старт / пауза</button>
+    <button data-c="slower">Медленнее<small>скорость −</small></button>
+    <button data-c="faster">Быстрее<small>скорость +</small></button>
+    <button data-c="back">Назад<small>на 3 строки</small></button>
+    <button data-c="fwd">Вперёд<small>на 3 строки</small></button>
+    <button data-c="smaller">Текст −</button>
+    <button data-c="bigger">Текст +</button>
+    <button class="wide" data-c="top">В начало</button>
+  </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='remote-topic';
+let topic=decodeURIComponent(location.hash.slice(1));
+try{if(topic)localStorage.setItem(KEY,topic);else topic=localStorage.getItem(KEY)||''}catch(e){}
+if(!/^sfl-[a-z0-9]{8,}$/.test(topic)){$('grid').classList.add('hide');$('none').classList.remove('hide')}
+const st=$('st');let t=0;
+const names={toggle:'старт / пауза',slower:'медленнее',faster:'быстрее',back:'назад',fwd:'вперёд',smaller:'текст −',bigger:'текст +',top:'в начало'};
+function show(txt,cls){st.textContent=txt;st.className=cls||'';clearTimeout(t);t=setTimeout(()=>{st.textContent='Готов';st.className=''},1800)}
+async function send(c){
+  try{
+    const r=await fetch('https://ntfy.sh/'+topic,{method:'POST',body:c});
+    if(r.status===429)show('Лимит сообщений, подожди','err');
+    else show(r.ok?'✓ '+names[c]:'Ошибка '+r.status,r.ok?'ok':'err');
+  }catch(e){show('Нет связи','err')}
+}
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>send(b.dataset.c)));
+}
+</script>
+</body>
+</html>
