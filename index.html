@@ -73,15 +73,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .ctl b{color:var(--ink);font-weight:600;min-width:24px;text-align:center;font-size:15px}
 .ctl button{min-width:44px;padding:0;font-size:20px;line-height:1}
 #play{background:var(--acc);color:#111;border:0;font-weight:700;min-width:64px;font-size:20px}
-#bar{gap:6px;align-items:stretch;max-height:75%;overflow-y:auto;background:#fafaf8!important;padding-top:8px}
-#prompt.dk #bar{background:#141417!important}
+#bar{gap:6px;align-items:stretch;max-height:75%;overflow-y:auto;background:linear-gradient(to bottom,transparent,var(--pbg) 55%)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border-top:0!important;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 28px);mask-image:linear-gradient(to bottom,transparent,#000 28px);padding-top:28px}
 #bar button{min-height:40px;min-width:40px;padding:0 10px}
 #bar .ctl button{min-width:40px;padding:0}
-.grp{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:rgba(0,0,0,.04)}
-#prompt.dk .grp{background:rgba(255,255,255,.06)}
-.grp>span{font-size:12px;font-weight:600;color:var(--dim)}
+.grp{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:#f5f5f5}
+#prompt.dk .grp{background:#1b1b1f}
+.grp>span{font-size:14px;font-weight:600;color:var(--dim)}
 #prompt.dk .grp>span{color:#9a978f}
-.grp>div{display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap}
+.grp>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 #bar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #play svg{width:26px;height:26px}
@@ -93,6 +92,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #prompt.dk #bar button:not(#play):hover{background:#2a2a30;border-color:#4a4a52}
 }
 @media (min-width:900px){#bar{justify-content:center}}
+@media (min-width:700px){.grp>div>.ctl+.ctl,.grp>div>.ctl+button{border-left:1px solid var(--line);padding-left:12px;margin-left:4px}
+#prompt.dk .grp>div>.ctl+.ctl,#prompt.dk .grp>div>.ctl+button{border-left-color:#34343a}}
+@media (max-width:699px){.grp>div{row-gap:10px}}
 
 #prog{position:absolute;top:0;left:0;height:3px;background:var(--acc);width:0}
 </style>
