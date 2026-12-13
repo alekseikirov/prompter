@@ -36,7 +36,7 @@ Three groups: «Управление» (edit, play, mic, top, remote | speed), �
 - 1360–1599px: one row, no sub-labels.
 - 700–1359px (tablets): grid «Управление | Вид» on top, «Текст» full width below; one line per group, no sub-labels.
 - <700px (phones): groups stacked, 16px between groups; one line per group.
-- All widths: the three groups sit in one card `#panel` (`#f5f5f5`, dark `#1b1b1f`, radius 14, padding 16, 24px between groups side by side, 10px under group titles). Small white text button «Скрыть панель ⌄» (`#hidebar`, 28px high, radius 8, 13px) in the card's top-right corner.
+- All widths: the three groups sit in one card `#panel` (`#f5f5f5`, dark `#1b1b1f`, radius 14, padding 16, 24px between groups side by side, 10px under group titles). Small text button «Скрыть панель ⌄» without background (`#hidebar`, 13px) in the card's top-right corner.
 - Button size `--bs` is set by `fitBar()` in JS: starts at 42px and shrinks (min 24px) until no group row overflows. Icon buttons are square; the theme button shows its name only from 1000px.
 - Buttons white, border `#ebebeb`, radius 11; steppers (speed, size, width, line: `span.stpr` around − value +) background `#ebebeb` (dark `#2a2a30`), radius 12, panel background is a gradient to the theme color with `backdrop-filter: blur(2px)` and a masked top edge.
 
