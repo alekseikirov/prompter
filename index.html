@@ -104,7 +104,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .grp>div{flex-wrap:nowrap!important;gap:6px!important;justify-content:space-between}
 .ctl{gap:4px}.ctl b{min-width:20px}
 .ctl.own{flex-basis:auto!important}
-.dv.pre{display:block!important}
+.dv.pre{display:block!important;margin-left:auto!important}
+.grp>div:has(.dv.pre){justify-content:flex-start}
 #play svg{width:24px;height:24px}
 }
 .dv{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
@@ -284,7 +285,7 @@ $('go').onclick=()=>{
   $('edit').classList.add('hide');$('prompt').classList.remove('hide');
   render();pos=0;layout(false);showBar(false);lock();
 };
-$('back').onclick=()=>{pause();$('prompt').classList.add('hide');$('edit').classList.remove('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
+$('back').onclick=()=>{pause();$('prompt').classList.add('hide');$('edit').classList.remove('hide');try{(document.fullscreenElement&&document.exitFullscreen())||(document.webkitFullscreenElement&&document.webkitExitFullscreen())}catch(e){}};
 $('play').onclick=e=>{e.stopPropagation();toggle()};
 $('top').onclick=()=>{pause();pos=0;draw()};
 document.querySelectorAll('.ctl button').forEach(b=>b.onclick=e=>{
@@ -295,7 +296,16 @@ $('align').onclick=()=>{S.align=S.align==='left'?'center':'left';save();layout()
 $('themeBtn').onclick=e=>{e.stopPropagation();S.theme=TORDER[(TORDER.indexOf(S.theme)+1)%TORDER.length];save();layout()};
 $('guideBtn').onclick=e=>{e.stopPropagation();S.guide=!S.guide;save();layout()};
 $('mirror').onclick=()=>{S.mirror=!S.mirror;save();layout()};
-$('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('prompt').requestFullscreen()}catch(e){$('fs').disabled=true}};
+{
+  const d=document,el=d.documentElement;
+  const can=(d.fullscreenEnabled||d.webkitFullscreenEnabled)&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone;
+  if(!can)$('fs').style.display='none';
+  const isFs=()=>d.fullscreenElement||d.webkitFullscreenElement;
+  $('fs').onclick=async e=>{e.stopPropagation();try{
+    if(isFs()){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+    else{const p=$('prompt');await (p.requestFullscreen||p.webkitRequestFullscreen).call(p)}
+  }catch(err){$('fs').style.display='none'}};
+}
 bar.addEventListener('pointerdown',e=>e.stopPropagation());
 $('hidebar').onclick=e=>{e.stopPropagation();clearTimeout(hideT);bar.classList.add('off')};
 
