@@ -121,22 +121,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .dv{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 #prompt.dk .dv{background:#34343a}
 @media (min-width:700px) and (max-width:1459px){
-#panel{display:grid;gap:6px;width:100%}
+#panel{display:grid;gap:6px;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"u v" "t t"}
 #panel>.grp:nth-child(1){grid-area:u}#panel>.grp:nth-child(2){grid-area:t}#panel>.grp:nth-child(3){grid-area:v}
-.grp>div:has(.dv:not(.pre)){justify-content:space-between}
+#bar{--bs:min(42px,calc((50vw - 102px) / 7))}
+#bar button:not(#themeBtn){width:var(--bs);height:var(--bs);min-width:var(--bs);min-height:var(--bs);padding:0}
+#themeBtn{height:var(--bs);min-height:var(--bs)}
+.grp .ctl .lb,.grp .ctl.own .lb{display:none!important}
+.grp>div{flex-wrap:nowrap!important;gap:6px!important}
+.ctl{gap:4px}.ctl b{min-width:20px}
+.ctl.own{flex-basis:auto!important}
+.dv.pre{display:block!important;margin-left:auto!important;margin-right:auto!important}
+.grp>div:has(.dv.pre){justify-content:flex-start}
+#panel>.grp:nth-child(2)>div{justify-content:space-between!important}
+#panel>.grp:nth-child(2) .dv.pre{margin:0!important}
 }
-@media (min-width:700px) and (max-width:999px){
-#panel{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"u v" "t t"}
-#panel>.grp:nth-child(2) .ctl.own{flex-basis:auto!important}
-#panel>.grp:nth-child(2) .dv.pre{display:block!important}
-}
-@media (min-width:1000px) and (max-width:1459px){
-#panel{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"u t v"}
-#panel>.grp:nth-child(2) .ctl.own{flex-basis:auto!important}
-#panel>.grp:nth-child(2) .dv.pre{display:none!important}
-#panel>.grp:nth-child(2) .ctl:not(.own){flex-basis:100%}
-#panel>.grp:nth-child(2) .ctl .lb{min-width:64px}
-}
+@media (min-width:700px) and (max-width:999px){#themeName{display:none}#themeBtn{width:var(--bs);min-width:var(--bs);padding:0}}
 @media (max-width:699px){
 #panel{display:flex;flex-direction:column;gap:16px;width:100%;padding:16px;border-radius:14px;background:#f1f1f1}
 #prompt.dk #panel{background:#1b1b1f}
