@@ -1,18 +1,20 @@
-// Prompter server: sync of scripts between devices + phone remote over WebSocket.
+// Prompter server: the owner's scripts, synced between devices, and the phone remote over WebSocket.
+// One owner. Devices log in once with OWNER_PASSWORD and get the key of the owner's space;
+// the key is then the only credential (kept in the device's localStorage).
 //
-// HTTP (JSON, CORS open: access is by secret key, not by origin)
-//   GET  /                    health check
-//   POST /api/space           -> {key}               new sync space
-//   POST /api/pair  {key}     -> {code, exp}         6-digit code for another device, 10 min
-//   GET  /api/pair/:code      -> {key}               join by code
-//   POST /api/sync  {key, since, changes, dev} -> {seq, changes}
+// HTTP (JSON, CORS open: access is by password / secret key, not by origin)
+//   GET  /                          health check
+//   POST /api/login {password, key} -> {key}     key: this device's current space, adopted as the owner's on first login
+//   POST /api/sync  {key, since, changes, dev}   -> {seq, changes}
 //
 // WebSocket /ws, JSON messages
 //   -> {t:'join', room:'sfl-…', role:'prompter'|'remote'}
-//   -> {t:'cmd', c}            remote -> prompters of the room; answer {t:'ack', c, n}
-//   -> {t:'status', d}         prompter -> remotes of the room (last one is kept for new remotes)
-//   -> {t:'watch', key, dev}   get {t:'changed'} when another device of the space has synced
-//   -> {t:'ping'}              answer {t:'pong'}
+//   -> {t:'cmd', c}                   remote -> prompters of the room; answer {t:'ack', c, n}
+//   -> {t:'status', d}                prompter -> remotes of the room (last one is kept for new remotes)
+//   -> {t:'watch', key, dev, name}    a prompter of the space: gets {t:'changed'} after other devices sync,
+//                                     and is listed to remotes under `name`
+//   -> {t:'list', key}                a remote: gets {t:'list', items:[{room, name, dev}]} now and on every change
+//   -> {t:'ping'}                     answer {t:'pong'}
 //   <- {t:'peers', prompters, remotes}  to everyone in the room on every change
 
 const http = require('http');
@@ -21,32 +23,29 @@ const { WebSocketServer } = require('ws');
 const makeStore = require('./store');
 
 const PORT = Number(process.env.PORT) || 8080;
+const PASSWORD = process.env.OWNER_PASSWORD || '';
 const store = makeStore(process.env.DATABASE_URL || '');
 
 const KEY_RE = /^[A-Za-z0-9_-]{22,64}$/;
 const ROOM_RE = /^sfl-[a-z0-9]{8,64}$/;
 const CMDS = new Set(['toggle', 'play', 'pause', 'faster', 'slower', 'bigger', 'smaller', 'back', 'fwd', 'top', 'status']);
-const PAIR_TTL = 10 * 60 * 1000;
 
 /* ---------- small helpers ---------- */
 const newKey = () => crypto.randomBytes(18).toString('base64url'); // 24 chars, 144 bits
 const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+const sha = s => crypto.createHash('sha256').update(String(s)).digest();
+const samePassword = s => PASSWORD !== '' && crypto.timingSafeEqual(sha(s), sha(PASSWORD));
 
-// fixed-window rate limit: name -> ip -> {n, until}
+// fixed-window counters: name -> ip -> {n, until}
 const hits = new Map();
-function limited(name, ip, max, windowMs) {
+function count(name, ip, windowMs) {
   const k = name + ' ' + ip, now = Date.now();
   let h = hits.get(k);
   if (!h || h.until < now) { h = { n: 0, until: now + windowMs }; hits.set(k, h); }
-  return ++h.n > max;
+  return h;
 }
-
-const pairs = new Map(); // code -> {key, exp}
-setInterval(() => {
-  const now = Date.now();
-  for (const [c, p] of pairs) if (p.exp < now) pairs.delete(c);
-  for (const [k, h] of hits) if (h.until < now) hits.delete(k);
-}, 60_000).unref();
+const limited = (name, ip, max, windowMs) => ++count(name, ip, windowMs).n > max;
+setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (h.until < now) hits.delete(k); }, 60_000).unref();
 
 function send(res, code, obj) {
   res.writeHead(code, {
@@ -70,38 +69,31 @@ function body(req, max = 8 * 1024 * 1024) {
 }
 
 /* ---------- HTTP API ---------- */
+async function ownerKey(deviceKey) {
+  let key = await store.getMeta('owner');
+  if (key) return key;
+  // first login: the space this device already syncs with becomes the owner's, so nothing is lost
+  if (KEY_RE.test(deviceKey || '') && await store.hasSpace(deviceKey)) key = deviceKey;
+  else { key = newKey(); await store.createSpace(key); }
+  await store.setMeta('owner', key);
+  return key;
+}
+
 async function api(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname, ip = ipOf(req);
   if (req.method === 'OPTIONS') return send(res, 204, {});
-  if (req.method === 'GET' && (p === '/' || p === '/health')) return send(res, 200, { ok: true, name: 'prompter-server', store: process.env.DATABASE_URL ? 'postgres' : 'memory' });
-
-  if (req.method === 'POST' && p === '/api/space') {
-    if (limited('space', ip, 30, 3600_000)) return send(res, 429, { error: 'rate' });
-    const key = newKey();
-    await store.createSpace(key);
-    return send(res, 200, { key });
+  if (req.method === 'GET' && (p === '/' || p === '/health')) {
+    return send(res, 200, { ok: true, name: 'prompter-server', store: process.env.DATABASE_URL ? 'postgres' : 'memory', password: !!PASSWORD });
   }
 
-  if (req.method === 'POST' && p === '/api/pair') {
-    if (limited('pairnew', ip, 60, 3600_000)) return send(res, 429, { error: 'rate' });
-    const { key } = await body(req, 4096);
-    if (!KEY_RE.test(key || '') || !(await store.hasSpace(key))) return send(res, 404, { error: 'space' });
-    for (const [c, v] of pairs) if (v.key === key) pairs.delete(c); // one live code per space
-    let code;
-    do { code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0'); } while (pairs.has(code));
-    const exp = Date.now() + PAIR_TTL;
-    pairs.set(code, { key, exp });
-    return send(res, 200, { code, exp });
-  }
-
-  const m = p.match(/^\/api\/pair\/(\d{6})$/);
-  if (req.method === 'GET' && m) {
-    // 10^6 codes, 20 tries a minute per address: guessing is hopeless within 10 minutes
-    if (limited('pairget', ip, 20, 60_000)) return send(res, 429, { error: 'rate' });
-    const v = pairs.get(m[1]);
-    if (!v || v.exp < Date.now()) return send(res, 404, { error: 'code' });
-    return send(res, 200, { key: v.key });
+  if (req.method === 'POST' && p === '/api/login') {
+    if (!PASSWORD) return send(res, 503, { error: 'nopassword' });
+    const fails = count('loginfail', ip, 15 * 60_000);
+    if (fails.n >= 10) return send(res, 429, { error: 'rate' }); // 10 wrong tries per 15 min per address
+    const b = await body(req, 4096);
+    if (!samePassword(b.password || '')) { fails.n++; return send(res, 401, { error: 'password' }); }
+    return send(res, 200, { key: await ownerKey(b.key) });
   }
 
   if (req.method === 'POST' && p === '/api/sync') {
@@ -126,16 +118,20 @@ const server = http.createServer((req, res) => {
   });
 });
 
-/* ---------- WebSocket: remote rooms and sync notifications ---------- */
+/* ---------- WebSocket: remote rooms, sync notifications, list of prompters ---------- */
 const rooms = new Map();    // room -> {prompters:Set, remotes:Set, last:string|null}
-const watchers = new Map(); // key -> Set(ws)
+const watchers = new Map(); // space key -> Set(ws)  prompters of the space
+const pickers = new Map();  // space key -> Set(ws)  remotes looking at the list
+
+const out = (ws, obj) => { if (ws.readyState === 1) ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj)); };
+const add = (map, k, ws) => { if (!map.has(k)) map.set(k, new Set()); map.get(k).add(ws); };
+const del = (map, k, ws) => { const s = map.get(k); if (s) { s.delete(ws); if (!s.size) map.delete(k); } };
 
 function room(name) {
   let r = rooms.get(name);
   if (!r) { r = { prompters: new Set(), remotes: new Set(), last: null }; rooms.set(name, r); }
   return r;
 }
-const out = (ws, obj) => { if (ws.readyState === 1) ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj)); };
 
 function peers(name) {
   const r = rooms.get(name); if (!r) return;
@@ -143,26 +139,36 @@ function peers(name) {
   for (const ws of [...r.prompters, ...r.remotes]) out(ws, msg);
 }
 
-function leave(ws) {
-  if (ws.room) {
-    const r = rooms.get(ws.room);
-    if (r) {
-      r.prompters.delete(ws); r.remotes.delete(ws);
-      peers(ws.room);
-      // keep the last status for a while so a remote opened later still sees it
-      if (!r.prompters.size && !r.remotes.size) {
-        const name = ws.room;
-        setTimeout(() => { const q = rooms.get(name); if (q && !q.prompters.size && !q.remotes.size) rooms.delete(name); }, 10 * 60_000).unref();
-      }
-    }
-    ws.room = null;
+function items(key) {
+  const seen = new Set(), list = [];
+  for (const ws of watchers.get(key) || []) {
+    if (ws.role !== 'prompter' || !ws.room || seen.has(ws.room)) continue;
+    seen.add(ws.room);
+    list.push({ room: ws.room, name: ws.name || 'Prompter', dev: ws.dev || '' });
   }
-  if (ws.key) { const s = watchers.get(ws.key); if (s) { s.delete(ws); if (!s.size) watchers.delete(ws.key); } ws.key = null; }
+  return list.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+}
+function listTo(key, only) {
+  if (!key) return;
+  const msg = JSON.stringify({ t: 'list', items: items(key) });
+  for (const ws of only ? [only] : pickers.get(key) || []) out(ws, msg);
+}
+
+function leaveRoom(ws) {
+  if (!ws.room) return;
+  const name = ws.room, r = rooms.get(name);
+  ws.room = null;
+  if (!r) return;
+  r.prompters.delete(ws); r.remotes.delete(ws);
+  peers(name);
+  // keep the last status for a while so a remote opened later still sees it
+  if (!r.prompters.size && !r.remotes.size) {
+    setTimeout(() => { const q = rooms.get(name); if (q && !q.prompters.size && !q.remotes.size) rooms.delete(name); }, 10 * 60_000).unref();
+  }
 }
 
 function notify(key, dev) {
-  const s = watchers.get(key); if (!s) return;
-  for (const ws of s) if (ws.dev !== dev) out(ws, { t: 'changed' });
+  for (const ws of watchers.get(key) || []) if (ws.dev !== dev) out(ws, { t: 'changed' });
 }
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
@@ -182,14 +188,13 @@ wss.on('connection', ws => {
       case 'ping': out(ws, { t: 'pong' }); break;
       case 'join': {
         if (!ROOM_RE.test(m.room || '') || (m.role !== 'prompter' && m.role !== 'remote')) return;
-        const key = ws.key, dev = ws.dev;
-        leave(ws);
-        if (key) { ws.key = key; ws.dev = dev; if (!watchers.has(key)) watchers.set(key, new Set()); watchers.get(key).add(ws); }
+        leaveRoom(ws);
         ws.room = m.room; ws.role = m.role;
         const r = room(m.room);
         (m.role === 'prompter' ? r.prompters : r.remotes).add(ws);
         peers(m.room);
         if (m.role === 'remote' && r.last) out(ws, r.last);
+        listTo(ws.key);
         break;
       }
       case 'cmd': {
@@ -207,16 +212,29 @@ wss.on('connection', ws => {
         break;
       }
       case 'watch': {
-        if (ws.key) { const s = watchers.get(ws.key); if (s) s.delete(ws); }
-        if (!KEY_RE.test(m.key || '')) { ws.key = null; return; }
-        ws.key = m.key; ws.dev = String(m.dev || '');
-        if (!watchers.has(m.key)) watchers.set(m.key, new Set());
-        watchers.get(m.key).add(ws);
+        const old = ws.key;
+        if (old) del(watchers, old, ws);
+        ws.key = KEY_RE.test(m.key || '') ? m.key : null;
+        ws.dev = String(m.dev || '').slice(0, 40);
+        ws.name = String(m.name || '').trim().slice(0, 40);
+        if (ws.key) add(watchers, ws.key, ws);
+        if (old && old !== ws.key) listTo(old);
+        listTo(ws.key);
+        break;
+      }
+      case 'list': {
+        if (ws.pick) del(pickers, ws.pick, ws);
+        ws.pick = KEY_RE.test(m.key || '') ? m.key : null;
+        if (ws.pick) { add(pickers, ws.pick, ws); listTo(ws.pick, ws); }
         break;
       }
     }
   });
-  ws.on('close', () => leave(ws));
+  ws.on('close', () => {
+    leaveRoom(ws);
+    if (ws.key) { del(watchers, ws.key, ws); listTo(ws.key); }
+    if (ws.pick) del(pickers, ws.pick, ws);
+  });
   ws.on('error', () => {});
 });
 
@@ -230,5 +248,5 @@ setInterval(() => {
 }, 30_000).unref();
 
 store.init().then(() => {
-  server.listen(PORT, () => console.log(`prompter-server on :${PORT} (${process.env.DATABASE_URL ? 'postgres' : 'memory'})`));
+  server.listen(PORT, () => console.log(`prompter-server on :${PORT} (${process.env.DATABASE_URL ? 'postgres' : 'memory'}, password ${PASSWORD ? 'set' : 'NOT set'})`));
 }).catch(e => { console.error('db init failed', e); process.exit(1); });

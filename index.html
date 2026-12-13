@@ -199,14 +199,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .stp b{min-width:40px;text-align:center;font-size:18px}
 #secList .main{min-height:44px}
 #sy .box{max-width:400px}
-#syQr{display:grid;place-items:center;margin:14px auto 6px;width:200px;height:200px}
-#syQr img,#syQr canvas{width:200px!important;height:200px!important}
-#syPair{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:.08em;text-align:center;color:var(--ink);margin:10px 0 2px}
-#syPairNote{text-align:center;font-size:13px}
-#syEnable{width:100%;min-height:52px;margin:12px 0 18px}
-.codeRow{display:flex;gap:8px;margin-top:8px}
-.codeRow input{flex:1;width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:22px;letter-spacing:.12em;text-align:center;background:#fafaf8}
-.codeRow button{min-height:52px}
+#syLogin{width:100%;min-height:52px;margin-top:10px}
+.fld{display:block;width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:17px;background:#fafaf8;margin-top:6px}
+#syName{margin-bottom:6px}
 #syMsg{min-height:22px}
 #syMsg.err{color:#c1121f}
 #syState{font-weight:600;color:var(--ink)!important;text-align:center}
@@ -281,20 +276,17 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="box">
     <h2>Синхронизация</h2>
     <div id="syOff">
-      <p>Сценарии будут одинаковыми на всех твоих устройствах. Без регистрации: устройства связываются кодом или QR. Без интернета всё работает, изменения отправятся позже.</p>
-      <button class="okb" id="syEnable">Включить на этом устройстве</button>
-      <p>Уже включил на другом устройстве? Введи код оттуда:</p>
-      <div class="codeRow"><input id="syCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="Код"><button id="syJoin">Подключить</button></div>
+      <p>Сценарии хранятся на сервере и одинаковые на всех твоих устройствах. Войди один раз на каждом устройстве — дальше оно запомнит. Без интернета всё работает, изменения отправятся позже.</p>
+      <input class="fld" id="syPass" type="password" autocomplete="current-password" placeholder="Пароль" aria-label="Пароль">
+      <button class="okb" id="syLogin">Войти</button>
     </div>
     <div id="syOn" class="hide">
-      <p>На другом устройстве открой Prompter → «Синхронизация» и введи код или отсканируй QR камерой.</p>
-      <div id="syQr"></div>
-      <p id="syPair">··· ···</p>
-      <p id="syPairNote">Код действует 10 минут</p>
       <p id="syState"></p>
+      <p>Имя этого устройства — так оно называется в списке на пульте:</p>
+      <input class="fld" id="syName" maxlength="40" autocomplete="off" aria-label="Имя устройства">
     </div>
     <p id="syMsg"></p>
-    <div class="foot"><button id="syOffBtn" class="hide">Отключить</button><button class="okb" id="syClose">Готово</button></div>
+    <div class="foot"><button id="syOffBtn" class="hide">Выйти</button><button class="okb" id="syClose">Готово</button></div>
   </div>
 </div>
 
@@ -670,7 +662,7 @@ function wsOpen(){
   if(!SRV||(ws&&ws.readyState<2))return;
   clearTimeout(wsTimer);
   let me;try{me=ws=new WebSocket(SRV.replace(/^http/,'ws')+'/ws')}catch(e){wsLater();return}
-  me.onopen=()=>{wsTry=0;if(Y.key)wsSend({t:'watch',key:Y.key,dev:Y.dev});wsSend({t:'join',room:topic,role:'prompter'});setConn();if(Y.key)syncSoon(100)};
+  me.onopen=()=>{wsTry=0;if(Y.key)wsSend(watchMsg());wsSend({t:'join',room:topic,role:'prompter'});setConn();if(Y.key)syncSoon(100)};
   me.onmessage=e=>{
     let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='cmd')cmd(String(m.c));
@@ -734,9 +726,20 @@ $('rmNew').onclick=()=>{topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}
    localStorage stays the source of truth. Edited / deleted scripts are marked dirty and pushed
    when online; the server answers with everything changed since our last seq. Last write wins by t. */
 const YK='prompter-sync';
-const Y={key:'',seq:0,dirty:{},gone:{},dev:''};
+const Y={key:'',seq:0,dirty:{},gone:{},dev:'',name:''};
 try{Object.assign(Y,JSON.parse(localStorage.getItem(YK)||'{}'))}catch(e){}
 if(!Y.dev)Y.dev=rid().slice(0,12);
+function devName(){
+  const u=navigator.userAgent;
+  if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'iPad';
+  if(/iPhone/.test(u))return 'iPhone';
+  if(/Android/.test(u))return /Mobile/.test(u)?'Android-телефон':'Android-планшет';
+  if(/Macintosh/.test(u))return 'Mac';
+  if(/Windows|Linux|CrOS/.test(u))return 'Компьютер';
+  return 'Устройство';
+}
+if(!Y.name)Y.name=devName();
+const watchMsg=()=>({t:'watch',key:Y.key,dev:Y.dev,name:Y.name});
 const ysave=()=>{try{localStorage.setItem(YK,JSON.stringify(Y))}catch(e){}};
 ysave();
 let yBusy=false,yAgain=false,yT=0,yState=Y.key?'busy':'off',yDrop=null;
@@ -796,16 +799,16 @@ function yStart(key,join){
   if(join&&S.scripts.length===1){const s=S.scripts[0];if(!s.text.trim()||s.text===SAMPLE)yDrop={id:s.id,t:s.t}}
   Y.key=key;Y.seq=0;Y.gone={};Y.dirty={};
   S.scripts.forEach(s=>{if(!yDrop||s.id!==yDrop.id)Y.dirty[s.id]=1});
-  ysave();wsSend({t:'watch',key,dev:Y.dev});
+  ysave();wsSend(watchMsg());
   yState='busy';ySet();sync();
 }
-function yForget(){Y.key='';Y.seq=0;Y.dirty={};Y.gone={};ysave();wsSend({t:'watch',key:''});yState='off';clearTimeout(yT);clearTimeout(pairT);ySet()}
+function yForget(){Y.key='';Y.seq=0;Y.dirty={};Y.gone={};ysave();wsSend({t:'watch',key:''});yState='off';clearTimeout(yT);ySet()}
 
 const IC={
   cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
   check:'<path d="m17 15-5.5 5.5L9 18"/><path d="M5 17.743A7 7 0 1 1 15.71 10h1.79a4.5 4.5 0 0 1 1.5 8.742"/>',
   off:'<path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>'};
-const YL={off:'Синхронизация',ok:'Синхронизировано',busy:'Синхронизирую…',offline:'Нет сети — всё сохранено здесь',err:'Сервер недоступен — всё сохранено здесь'};
+const YL={off:'Войти',ok:'Синхронизировано',busy:'Синхронизирую…',offline:'Нет сети — всё сохранено здесь',err:'Сервер недоступен — всё сохранено здесь'};
 function ySet(){
   const b=$('syBtn');b.classList.toggle('hide',!SRV);
   b.className=b.className.replace(/\b(ok|busy|offline|err)\b/g,'').trim();if(yState!=='off')b.classList.add(yState);
@@ -815,57 +818,32 @@ function ySet(){
   const n=S.scripts.length;
   $('syState').textContent=yState==='ok'?`Синхронизировано · ${pl(n,'сценарий','сценария','сценариев')}`:YL[yState];
 }
-const syncUrl=()=>baseUrl()+'#sync='+Y.key;
-let pairT=0;
 function yMsg(t,err){const m=$('syMsg');m.textContent=t||'';m.classList.toggle('err',!!err)}
-async function yPair(){
-  clearTimeout(pairT);if(!Y.key||$('sy').classList.contains('hide'))return;
-  qr($('syQr'),syncUrl(),400);
+$('syBtn').onclick=()=>{yMsg('');$('syPass').value='';$('syName').value=Y.name;ySet();openSheet('sy');if(Y.key)sync()};
+$('syClose').onclick=()=>closeSheet('sy');
+$('syPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('syLogin').click()});
+$('syLogin').onclick=async()=>{
+  const pw=$('syPass').value;if(!pw){yMsg('Введи пароль',true);$('syPass').focus();return}
+  const b=$('syLogin');b.disabled=true;yMsg('');
   try{
-    const r=await fetch(SRV+'/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:Y.key})});
-    if(r.status===404){yForget();yMsg('Синхронизация на сервере не найдена',true);return}
-    if(!r.ok)throw 0;
-    const d=await r.json();$('syPair').textContent=d.code.slice(0,3)+' '+d.code.slice(3);$('syPairNote').textContent='Код действует 10 минут';
-    pairT=setTimeout(yPair,9*60000);
-  }catch(e){$('syPair').textContent='··· ···';$('syPairNote').textContent='Код появится, когда будет связь. QR работает и так.'}
-}
-$('syBtn').onclick=()=>{yMsg('');$('syCode').value='';ySet();openSheet('sy');yPair();if(Y.key)sync()};
-$('syClose').onclick=()=>{clearTimeout(pairT);closeSheet('sy')};
-$('syEnable').onclick=async()=>{
-  const b=$('syEnable');b.disabled=true;yMsg('');
-  try{const r=await fetch(SRV+'/api/space',{method:'POST'});if(!r.ok)throw 0;const d=await r.json();yStart(d.key,false);yPair()}
-  catch(e){yMsg('Нет связи с сервером. Попробуй, когда будет интернет.',true)}
-  b.disabled=false;
-};
-$('syCode').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,6);e.target.value=d.length>3?d.slice(0,3)+' '+d.slice(3):d});
-$('syCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('syJoin').click()});
-$('syJoin').onclick=async()=>{
-  const code=$('syCode').value.replace(/\D/g,'');
-  if(code.length!==6){yMsg('Код — 6 цифр',true);return}
-  const b=$('syJoin');b.disabled=true;yMsg('');
-  try{
-    const r=await fetch(SRV+'/api/pair/'+code);
-    if(r.status===404)yMsg('Код не подошёл или устарел. Возьми новый на другом устройстве.',true);
-    else if(r.status===429)yMsg('Слишком много попыток, подожди минуту',true);
+    const r=await fetch(SRV+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw,key:Y.key})});
+    if(r.status===401)yMsg('Неверный пароль',true);
+    else if(r.status===429)yMsg('Слишком много попыток. Подожди 15 минут.',true);
+    else if(r.status===503)yMsg('На сервере не задан пароль (переменная OWNER_PASSWORD в Railway)',true);
     else if(!r.ok)throw 0;
-    else{const d=await r.json();yStart(d.key,true);yMsg('Готово — устройства связаны');yPair()}
+    else{const d=await r.json();$('syPass').value='';$('syName').value=Y.name;yStart(d.key,true);yMsg('')}
   }catch(e){yMsg('Нет связи с сервером. Попробуй, когда будет интернет.',true)}
   b.disabled=false;
 };
+$('syName').addEventListener('change',()=>{const v=$('syName').value.trim().slice(0,40)||devName();$('syName').value=v;Y.name=v;ysave();wsSend(watchMsg())});
 $('syOffBtn').onclick=()=>{
   const b=$('syOffBtn');
-  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно отключить?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Отключить'},3000);return}
-  b.classList.remove('sure');b.textContent='Отключить';
-  yForget();yMsg('Отключено. Сценарии остались на этом устройстве.');
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно выйти?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Выйти'},3000);return}
+  b.classList.remove('sure');b.textContent='Выйти';
+  yForget();yMsg('Вышел. Сценарии остались на этом устройстве, но больше не синхронизируются.');
 };
-// opened by the QR code of another device: #sync=<key>
-{
-  const m=location.hash.match(/^#sync=([A-Za-z0-9_-]{22,64})$/);
-  if(m&&SRV){
-    history.replaceState(null,'',baseUrl());
-    if(m[1]!==Y.key&&(!Y.key||confirm('Подключить это устройство к другой синхронизации?'))){yStart(m[1],true);toast('Синхронизация включена')}
-  }
-}
+// logged in from the remote page on this device: merge this device's scripts in
+if(Y.key&&Y.join){delete Y.join;ysave();setTimeout(()=>yStart(Y.key,true),0)}
 ySet();
 setInterval(()=>{if(Y.key&&!document.hidden)sync()},5*60000);
 wsOpen();

@@ -18,7 +18,9 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 main{height:100%;display:flex;flex-direction:column;gap:10px;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));max-width:520px;margin:0 auto}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hr{display:flex;align-items:center;gap:10px}
+#chg{flex-direction:row;font-size:14px;font-weight:600;min-height:34px;padding:0 12px;border-radius:999px}
 h1{font-size:28px;line-height:1.05;margin:0}
 #st{font-size:14px;color:var(--dim)}
 #st.ok{color:#1a7f37}#st.err{color:#c1121f}
@@ -47,14 +49,36 @@ button svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;s
 .wide{grid-column:1/-1}
 .dimmed{opacity:.4}
 #none{flex:1;display:grid;place-items:center;text-align:center;color:var(--dim);padding:20px}
+#pick,#login{flex:none;gap:10px}
+.note{margin:0;font-size:15px;color:var(--dim)}
+.plist{display:flex;flex-direction:column;gap:8px}
+.pi{flex-direction:row;justify-content:space-between;gap:10px;font-size:19px;font-weight:600;min-height:64px;padding:0 16px;background:#fff;border-radius:14px;text-align:left}
+.pi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi small{flex:none;font-size:14px;font-weight:500;color:var(--dim)}
+.pi.cur{border:2px solid var(--acc)}
+#pw{width:100%;min-height:56px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font:inherit;font-size:18px;background:#fff;-webkit-user-select:text;user-select:text}
+#lgBtn{background:var(--acc);border:0;font-size:18px}
+#lgMsg.err,#pnone.err{color:#c1121f}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <header><h1>Пульт</h1><span id="st">Готов</span></header>
+  <header><h1>Пульт</h1><span class="hr"><button id="chg" class="hide">Сменить</button><span id="st">Готов</span></span></header>
   <div id="none" class="hide">Открой пульт по QR-коду: в Prompter нажми «Пульт».</div>
+  <section class="card hide" id="login">
+    <div class="ttl">Вход</div>
+    <p class="note">Введи пароль — пульт покажет все твои открытые Prompter, и можно будет выбрать нужный.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Пароль" aria-label="Пароль">
+    <button id="lgBtn">Войти</button>
+    <p class="note" id="lgMsg"></p>
+  </section>
+  <section class="card hide" id="pick">
+    <div class="ttl">Выбери Prompter</div>
+    <div class="plist" id="plist"></div>
+    <p class="note" id="pnone">Prompter сейчас нигде не открыт. Открой его на телефоне у камеры — он сразу появится здесь.</p>
+  </section>
   <section class="card" id="card">
     <div class="top"><span class="ttl" id="ttl">Prompter</span><span class="pill" id="pill"><i></i><span id="stt">Ждём Prompter…</span></span></div>
     <div class="bar"><div id="pr"></div></div>
@@ -76,48 +100,121 @@ button svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;s
 <script>
 {
 const $=id=>document.getElementById(id);
-const KEY='remote-topic';
+const KEY='remote-topic',YK='prompter-sync';
 const SRV=String(window.PROMPTER_SERVER||'').replace(/\/+$/,'');
+const ROOM_RE=/^sfl-[a-z0-9]{8,}$/;
 const IPLAY='<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>',IPAUSE='<svg viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg>';
-let topic=decodeURIComponent(location.hash.slice(1));
-try{if(topic)localStorage.setItem(KEY,topic);else topic=localStorage.getItem(KEY)||''}catch(e){}
-const ok=/^sfl-[a-z0-9]{8,}$/.test(topic)&&!!SRV;
-if(!ok){$('grid').classList.add('hide');$('card').classList.add('hide');$('none').classList.remove('hide')}
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+// the owner's key: shared with Prompter on this device (same site), or from logging in here
+const Y=()=>{try{return JSON.parse(ls.get(YK)||'{}')}catch(e){return {}}};
+let key=Y().key||'';
+const fromLink=decodeURIComponent(location.hash.slice(1));
+if(ROOM_RE.test(fromLink)){ls.set(KEY,fromLink);history.replaceState(null,'',location.href.split('#')[0])}
+let topic=ROOM_RE.test(fromLink)?fromLink:(ls.get(KEY)||'');
+if(!ROOM_RE.test(topic))topic='';
+let mode='';   // control | pick | login | none
+let list=null; // online prompters of the owner
 const st=$('st');let t=0,prompters=-1;
 const names={toggle:'старт / пауза',slower:'медленнее',faster:'быстрее',back:'назад',fwd:'вперёд',smaller:'текст −',bigger:'текст +',top:'в начало',status:'статус'};
-const idle=()=>ws&&ws.readyState===1?'Готов':'Нет связи';
-function show(txt,cls){st.textContent=txt;st.className=cls||'';clearTimeout(t);t=setTimeout(()=>{st.textContent=idle();st.className=ws&&ws.readyState===1?'':'err'},1800)}
+const up=()=>!!ws&&ws.readyState===1;
+const idle=()=>up()?'Готов':'Нет связи';
+function show(txt,cls){st.textContent=txt;st.className=cls||'';clearTimeout(t);t=setTimeout(()=>{st.textContent=idle();st.className=up()?'':'err'},1800)}
+
+function setMode(m){
+  mode=m;
+  $('none').classList.toggle('hide',m!=='none');
+  $('login').classList.toggle('hide',m!=='login');
+  $('pick').classList.toggle('hide',m!=='pick');
+  $('card').classList.toggle('hide',m!=='control');$('grid').classList.toggle('hide',m!=='control');
+  $('chg').classList.toggle('hide',m!=='control');
+  if(m==='pick')drawList();
+}
+function choose(room){
+  if(room!==topic){topic=room;ls.set(KEY,room);S=null;prompters=-1;resetCard();send0({t:'join',room,role:'remote'})}
+  setMode('control');
+}
+function resetCard(){$('ttl').textContent='Prompter';$('pill').className='pill';$('stt').textContent='Ждём Prompter…';$('pr').style.width='0';['spd','sz','rem'].forEach(i=>$(i).textContent='—');$('tgIc').innerHTML=IPLAY;$('tgLbl').textContent='Старт / пауза'}
+function drawList(){
+  const box=$('plist');box.innerHTML='';
+  const items=list||[];
+  $('pnone').classList.toggle('hide',!!items.length&&list!==null);
+  $('pnone').textContent=list===null?(up()?'Ищу твои Prompter…':'Нет связи с сервером…'):'Prompter сейчас нигде не открыт. Открой его на телефоне у камеры — он сразу появится здесь.';
+  const me=Y().dev;
+  items.forEach(it=>{
+    const b=document.createElement('button');b.className='pi'+(it.room===topic?' cur':'');
+    const n=document.createElement('span');n.textContent=it.name;
+    const sm=document.createElement('small');sm.textContent=it.dev&&it.dev===me?'этот телефон':it.room===topic?'подключён':'';
+    b.append(n,sm);b.onclick=()=>choose(it.room);box.appendChild(b);
+  });
+}
+function onList(items){
+  const first=list===null;list=items;
+  if(mode==='pick'){
+    // opened without a choice: go straight to the last one if it is open, or to the only one
+    if(first&&topic&&items.some(i=>i.room===topic)){choose(topic);return}
+    if(first&&items.length===1){choose(items[0].room);return}
+    drawList();
+  }
+}
 
 /* WebSocket to the Prompter server, reconnects by itself */
 let ws=null,tries=0,timer=0;
+const send0=o=>{if(up())ws.send(JSON.stringify(o))};
 function open(){
-  if(!ok||(ws&&ws.readyState<2))return;
+  if(!SRV||(ws&&ws.readyState<2))return;
   clearTimeout(timer);
   let me;try{me=ws=new WebSocket(SRV.replace(/^http/,'ws')+'/ws')}catch(e){later();return}
-  me.onopen=()=>{tries=0;me.send(JSON.stringify({t:'join',room:topic,role:'remote'}));st.textContent='Готов';st.className=''};
+  me.onopen=()=>{tries=0;if(key)send0({t:'list',key});if(topic)send0({t:'join',room:topic,role:'remote'});st.textContent='Готов';st.className='';if(mode==='pick')drawList()};
   me.onmessage=e=>{
     let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='status'&&m.d&&m.d.st){S=m.d;paint()}
     else if(m.t==='peers'){prompters=m.prompters|0;offHint()}
+    else if(m.t==='list'&&Array.isArray(m.items))onList(m.items);
     else if(m.t==='ack'&&m.c!=='status'){m.n>0?show('✓ '+names[m.c],'ok'):show('Prompter не в сети','err')}
   };
-  me.onclose=()=>{if(ws!==me)return;ws=null;prompters=-1;st.textContent='Нет связи';st.className='err';later()};
+  me.onclose=()=>{if(ws!==me)return;ws=null;prompters=-1;st.textContent='Нет связи';st.className='err';if(mode==='pick')drawList();later()};
   me.onerror=()=>{};
 }
 function later(){clearTimeout(timer);timer=setTimeout(open,Math.min(15000,800*2**tries++))}
 function send(c){
-  if(ws&&ws.readyState===1){ws.send(JSON.stringify({t:'cmd',c}));return}
+  if(up()){ws.send(JSON.stringify({t:'cmd',c}));return}
   show('Нет связи','err');tries=0;open();
 }
 document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>send(b.dataset.c)));
-setInterval(()=>{if(ws&&ws.readyState===1)ws.send('{"t":"ping"}')},25000);
+setInterval(()=>send0({t:'ping'}),25000);
 addEventListener('online',()=>{tries=0;open()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tries=0;open()}});
+$('chg').onclick=()=>setMode(key?'pick':'login');
+
+/* login: the same password as in Prompter */
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('lgBtn').click()});
+$('lgBtn').onclick=async()=>{
+  const pw=$('pw').value,msg=$('lgMsg');msg.className='note';
+  if(!pw){msg.textContent='Введи пароль';msg.className='note err';return}
+  $('lgBtn').disabled=true;msg.textContent='';
+  try{
+    const r=await fetch(SRV+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    if(r.status===401){msg.textContent='Неверный пароль';msg.className='note err'}
+    else if(r.status===429){msg.textContent='Слишком много попыток. Подожди 15 минут.';msg.className='note err'}
+    else if(r.status===503){msg.textContent='На сервере не задан пароль';msg.className='note err'}
+    else if(!r.ok)throw 0;
+    else{
+      const d=await r.json(),y=Y();
+      if(y.key!==d.key){y.key=d.key;y.seq=0;y.dirty={};y.gone={};y.join=1;ls.set(YK,JSON.stringify(y))}
+      key=d.key;$('pw').value='';list=null;setMode('pick');send0({t:'list',key});
+    }
+  }catch(e){msg.textContent='Нет связи с сервером';msg.className='note err'}
+  $('lgBtn').disabled=false;
+};
 
 /* status from the prompter */
 let S=null;
 const mmss=s=>s==null?'—':`${Math.floor(s/60)}:${String(Math.max(0,Math.round(s%60))).padStart(2,'0')}`;
-function offHint(){$('off').classList.toggle('hide',!(prompters===0||(prompters<0&&!S&&Date.now()-boot>6000)));if(prompters===0){$('pill').className='pill';$('stt').textContent='Не в сети'}else if(S)paint()}
+function offHint(){
+  if(mode!=='control')return;
+  $('off').classList.toggle('hide',!(prompters===0||(prompters<0&&!S&&Date.now()-boot>6000)));
+  if(prompters===0){$('pill').className='pill';$('stt').textContent='Не в сети'}else if(S)paint();
+}
 function paint(){
   if(!S)return;
   const lbl={play:'Идёт',voice:'Слушает голос',cd:'Отсчёт',pause:'Пауза'}[S.st]||'Пауза';
@@ -133,7 +230,9 @@ function paint(){
   if(prompters!==0)$('off').classList.add('hide');
 }
 const boot=Date.now();
-setInterval(()=>{if(S&&S.st==='play'&&prompters!==0)paint();if(ok)offHint()},1000);
+setInterval(()=>{if(S&&S.st==='play'&&prompters!==0)paint();offHint()},1000);
+
+setMode(!SRV?'none':ROOM_RE.test(fromLink)?'control':key?'pick':topic?'control':'login');
 open();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }

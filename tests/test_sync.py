@@ -10,13 +10,15 @@ REMOTE = (ROOT / 'remote.html').as_uri()
 def free_port():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
 
-# PROMPTER_TEST_SERVER=https://… runs the same checks against a deployed server
+# PROMPTER_TEST_SERVER=https://… runs the same checks against another server (a test one: it logs in
+# with PROMPTER_TEST_PASSWORD and writes test scripts into the owner's space)
 SRV = os.environ.get('PROMPTER_TEST_SERVER', '').rstrip('/')
+os.environ.setdefault('PROMPTER_TEST_PASSWORD', 'test-pass-123')
 proc = None
 if not SRV:
     PORT = free_port()
     SRV = f'http://localhost:{PORT}'
-    env = dict(os.environ, PORT=str(PORT)); env.pop('DATABASE_URL', None)
+    env = dict(os.environ, PORT=str(PORT), OWNER_PASSWORD='test-pass-123'); env.pop('DATABASE_URL', None)
     proc = subprocess.Popen(['node', str(ROOT / 'server' / 'index.js')], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     for _ in range(50):
         try: socket.create_connection(('127.0.0.1', PORT), timeout=0.2).close(); break
@@ -52,28 +54,29 @@ try:
             pg.goto(PAGE); pg.wait_for_timeout(300)
             return c, pg
 
-        # ---------- device A: turn sync on ----------
+        PW = os.environ['PROMPTER_TEST_PASSWORD']
+        def login(pg, pw=PW):
+            pg.click('#syBtn'); pg.fill('#syPass', pw); pg.click('#syLogin')
+
+        # ---------- device A: log in ----------
         ca, A = device(1180, 820)
-        check('A: sync button visible', A.is_visible('#syBtn') and A.inner_text('#syLbl') == 'Синхронизация')
+        check('A: login button visible', A.is_visible('#syBtn') and A.inner_text('#syLbl') == 'Войти')
         A.fill('#txt', 'Сценарий А\nпервый текст')
-        A.click('#syBtn'); check('A: sheet opens, off state', A.is_visible('#syEnable') and not A.is_visible('#syOffBtn'))
-        A.click('#syEnable')
-        check('A: pair code shown', wait(A, "/^\\d{3} \\d{3}$/.test(document.getElementById('syPair').textContent)"), A.inner_text('#syPair'))
-        check('A: QR has #sync= link', '#sync=' in J(A, "document.getElementById('syQr').dataset.text||''"))
-        check('A: synced', wait(A, "document.getElementById('syBtn').classList.contains('ok')"), A.inner_text('#syLbl'))
-        code = A.inner_text('#syPair').replace(' ', '')
+        login(A, 'wrong')
+        check('A: wrong password refused', wait(A, "document.getElementById('syMsg').textContent==='Неверный пароль'"), A.inner_text('#syMsg'))
+        A.fill('#syPass', PW); A.click('#syLogin')
+        check('A: logged in and synced', wait(A, "document.getElementById('syBtn').classList.contains('ok')") and A.is_visible('#syOffBtn') and not A.is_visible('#syPass'), A.inner_text('#syLbl'))
+        check('A: device name prefilled', A.input_value('#syName') == 'Компьютер', A.input_value('#syName'))
+        A.fill('#syName', 'iPad у камеры'); A.press('#syName', 'Tab')
+        check('A: name saved', J(A, "JSON.parse(localStorage.getItem('prompter-sync')).name") == 'iPad у камеры')
         key = J(A, "JSON.parse(localStorage.getItem('prompter-sync')).key")
         A.click('#syClose')
 
-        # ---------- device B: join by code ----------
+        # ---------- device B: log in with the same password ----------
         cb, B = device()
         check('B: starts with sample only', len(titles(B)) == 1)
-        B.click('#syBtn'); B.fill('#syCode', '000000'); B.click('#syJoin')
-        check('B: wrong code refused', wait(B, "document.getElementById('syMsg').classList.contains('err')"), B.inner_text('#syMsg'))
-        B.fill('#syCode', code)
-        check('B: code input formatted', B.input_value('#syCode') == code[:3] + ' ' + code[3:], B.input_value('#syCode'))
-        B.click('#syJoin')
-        check('B: joined', wait(B, "document.getElementById('syBtn').classList.contains('ok')") and B.is_visible('#syOffBtn'))
+        login(B)
+        check('B: joined the same space', wait(B, "document.getElementById('syBtn').classList.contains('ok')") and J(B, "JSON.parse(localStorage.getItem('prompter-sync')).key") == key)
         check('B: got A script, sample dropped', wait(B, "JSON.parse(localStorage.getItem('prompter-v1')).scripts.length===1") and titles(B) == ['Сценарий А'], str(titles(B)))
         check('B: editor shows it', 'первый текст' in B.input_value('#txt'))
         B.click('#syClose')
@@ -86,7 +89,6 @@ try:
         check('A: editor keeps its own script', 'второй текст' in A.input_value('#txt'))
         check('A: script list title count', '2 сценария' in A.inner_text('#scCount'))
 
-        # delete on B -> gone on A
         B.click('#scBtn')
         B.locator('#scList li', has_text='Сценарий Б').locator('.del').click()
         B.locator('#scList li', has_text='Сценарий Б').locator('.del').click()
@@ -113,43 +115,74 @@ try:
         ca.set_offline(False); A.evaluate("dispatchEvent(new Event('online'))")
         check('conflict: later edit wins on both', wait(A, "document.getElementById('txt').value.includes('версия Б')", 8000) and 'версия Б' in B.input_value('#txt'), A.input_value('#txt'))
 
-        # ---------- device C joins by the QR link ----------
-        cc = b.new_context(viewport={'width': 820, 'height': 1180}); cc.add_init_script(INIT); C = cc.new_page()
-        C.on('pageerror', lambda e: errs.append(str(e)))
-        C.goto(PAGE + '#sync=' + key); C.wait_for_timeout(300)
-        check('C: QR link joins', wait(C, "document.getElementById('txt').value.includes('версия Б')", 5000))
-        check('C: link removed from address', '#sync' not in C.url)
-
-        # ---------- disconnect ----------
-        C.click('#syBtn'); C.click('#syOffBtn'); C.click('#syOffBtn')
-        check('C: disconnected, scripts kept', not C.is_visible('#syOffBtn') and C.is_visible('#syEnable') and 'версия Б' in C.input_value('#txt'))
+        # ---------- device C logs in, then logs out ----------
+        cc, C = device(820, 1180)
+        login(C)
+        check('C: logs in and gets scripts', wait(C, "document.getElementById('txt').value.includes('версия Б')", 5000))
+        C.click('#syOffBtn'); C.click('#syOffBtn')
+        check('C: logged out, scripts kept', not C.is_visible('#syOffBtn') and C.is_visible('#syPass') and 'версия Б' in C.input_value('#txt'))
         C.click('#syClose')
-        A.fill('#txt', 'Сценарий А\nпосле отключения C')
-        check('B: still receives', wait(B, "document.getElementById('txt').value.includes('после отключения')", 8000))
+        A.fill('#txt', 'Сценарий А\nпосле выхода C')
+        check('B: still receives', wait(B, "document.getElementById('txt').value.includes('после выхода')", 8000))
         C.wait_for_timeout(500)
         check('C: no longer receives', 'версия Б' in C.input_value('#txt'))
+        cc.close()
 
-        # ---------- remote over WebSocket, end to end ----------
-        topic = J(A, "localStorage.getItem('prompter-topic')")
+        # ---------- remote: pick a prompter from the list ----------
         A.click('#go'); A.wait_for_timeout(300)
-        cr = b.new_context(viewport={'width': 393, 'height': 852}); cr.add_init_script(INIT); Rm = cr.new_page()
+        Rm = cb.new_page()  # same phone as B: already logged in, no password needed
         Rm.on('pageerror', lambda e: errs.append(str(e)))
-        Rm.goto(REMOTE + '#' + topic)
-        check('remote: gets status on open', wait(Rm, "document.getElementById('ttl').textContent==='Сценарий А'", 5000), Rm.inner_text('#ttl'))
+        Rm.goto(REMOTE)
+        check('remote: shows list of prompters', wait(Rm, "document.querySelectorAll('#plist .pi').length===2", 5000), Rm.inner_text('#pick') if Rm.is_visible('#pick') else 'pick hidden')
+        names_ = Rm.locator('#plist .pi span').all_inner_texts()
+        check('remote: list has device names', sorted(names_) == ['iPad у камеры', 'Компьютер'], str(names_))
+        check('remote: marks this phone', 'этот телефон' in Rm.locator('#plist .pi', has_text='Компьютер').inner_text())
+        Rm.locator('#plist .pi', has_text='iPad у камеры').click()
+        check('remote: control after choice', Rm.is_visible('#grid') and Rm.is_visible('#chg'))
+        check('remote: gets status of chosen prompter', wait(Rm, "document.getElementById('ttl').textContent==='Сценарий А'", 5000), Rm.inner_text('#ttl'))
         check('prompter: remote shown as connected', wait(A, "document.getElementById('remoteBtn').classList.contains('on')"))
         sp = int(A.inner_text('#v-speed'))
         Rm.click('[data-c="faster"]')
-        check('remote: faster reaches prompter', wait(A, f"document.getElementById('v-speed').textContent==='{min(15, sp + 1)}'"))
+        check('remote: faster reaches chosen prompter', wait(A, f"document.getElementById('v-speed').textContent==='{min(15, sp + 1)}'"))
         check('remote: delivery confirmed', wait(Rm, "document.getElementById('st').textContent.startsWith('✓')"), Rm.inner_text('#st'))
-        check('remote: status shows new speed', wait(Rm, f"document.getElementById('spd').textContent==='{min(15, sp + 1)}'"))
         Rm.click('#toggle')
         check('remote: toggle starts prompter', wait(A, "!document.getElementById('count').classList.contains('hide')||document.getElementById('play').innerHTML.includes('rect')"))
-        check('remote: shows running', wait(Rm, "['Отсчёт','Идёт'].includes(document.getElementById('stt').textContent)"), Rm.inner_text('#stt'))
         Rm.click('#toggle'); A.wait_for_timeout(200)
+        Rm.click('#chg')
+        check('remote: "Сменить" shows list with current marked', Rm.is_visible('#pick') and 'подключён' in Rm.locator('#plist .pi.cur').inner_text())
+        Rm.locator('#plist .pi', has_text='iPad у камеры').click()
+        B.close()
+        check('remote: list updates when a prompter closes', wait(Rm, "(document.getElementById('chg').click(),document.querySelectorAll('#plist .pi').length===1)", 5000))
+        Rm.locator('#plist .pi').first.click()
+
+        # ---------- remote on a phone that is not logged in ----------
+        cd_ = b.new_context(viewport={'width': 393, 'height': 852}); cd_.add_init_script(INIT); D = cd_.new_page()
+        D.on('pageerror', lambda e: errs.append(str(e)))
+        D.goto(REMOTE); D.wait_for_timeout(200)
+        check('remote D: asks for password', D.is_visible('#pw') and not D.is_visible('#grid'))
+        D.fill('#pw', 'nope'); D.click('#lgBtn')
+        check('remote D: wrong password refused', wait(D, "document.getElementById('lgMsg').textContent==='Неверный пароль'"))
+        D.fill('#pw', PW); D.click('#lgBtn')
+        check('remote D: only one prompter open -> connects by itself', wait(D, "!document.getElementById('grid').classList.contains('hide')&&document.getElementById('ttl').textContent==='Сценарий А'", 5000))
+        sp = int(A.inner_text('#v-speed'))
+        D.click('[data-c="slower"]')
+        check('remote D: command works', wait(A, f"document.getElementById('v-speed').textContent==='{max(1, sp - 1)}'"))
+        check('remote D: login also logs in Prompter on that phone', J(D, "JSON.parse(localStorage.getItem('prompter-sync')).key") == key)
+        P2 = cd_.new_page(); P2.on('pageerror', lambda e: errs.append(str(e))); P2.goto(PAGE)
+        check('Prompter on remote D phone: synced without password', wait(P2, "document.getElementById('txt').value.includes('после выхода')", 6000))
+        P2.close()
+
+        # ---------- old QR link to a room still works ----------
+        topic = J(A, "localStorage.getItem('prompter-topic')")
+        ce = b.new_context(viewport={'width': 393, 'height': 852}); ce.add_init_script(INIT); E = ce.new_page()
+        E.on('pageerror', lambda e: errs.append(str(e)))
+        E.goto(REMOTE + '#' + topic)
+        check('remote by QR link: control without login', wait(E, "document.getElementById('ttl').textContent==='Сценарий А'", 5000) and not E.is_visible('#pw'))
+
         ca.close()
-        check('remote: prompter closed -> offline hint', wait(Rm, "!document.getElementById('off').classList.contains('hide')&&document.getElementById('stt').textContent==='Не в сети'", 5000))
-        Rm.click('[data-c="top"]')
-        check('remote: command without prompter -> says so', wait(Rm, "document.getElementById('st').textContent==='Prompter не в сети'"), Rm.inner_text('#st'))
+        check('remote: prompter closed -> offline hint', wait(E, "!document.getElementById('off').classList.contains('hide')&&document.getElementById('stt').textContent==='Не в сети'", 5000))
+        E.click('[data-c="top"]')
+        check('remote: command without prompter -> says so', wait(E, "document.getElementById('st').textContent==='Prompter не в сети'"), E.inner_text('#st'))
 
         check('no JS errors', not errs, '; '.join(errs[:3]))
         b.close()

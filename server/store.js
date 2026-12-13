@@ -18,8 +18,10 @@ function clean(c) {
 }
 
 class MemoryStore {
-  constructor() { this.spaces = new Map(); }
+  constructor() { this.spaces = new Map(); this.meta = new Map(); }
   async init() {}
+  async getMeta(k) { return this.meta.has(k) ? this.meta.get(k) : null; }
+  async setMeta(k, v) { this.meta.set(k, v); }
   async createSpace(key) { this.spaces.set(key, { seq: 0, scripts: new Map() }); }
   async hasSpace(key) { return this.spaces.has(key); }
   // returns null when the space does not exist
@@ -62,8 +64,11 @@ class PgStore {
         primary key (space, id)
       );
       create index if not exists scripts_space_seq on scripts (space, seq);
+      create table if not exists meta (k text primary key, v text not null);
     `);
   }
+  async getMeta(k) { const r = await this.pool.query('select v from meta where k=$1', [k]); return r.rowCount ? r.rows[0].v : null; }
+  async setMeta(k, v) { await this.pool.query('insert into meta(k,v) values($1,$2) on conflict (k) do update set v=excluded.v', [k, v]); }
   async createSpace(key) { await this.pool.query('insert into spaces(key) values($1)', [key]); }
   async hasSpace(key) { return (await this.pool.query('select 1 from spaces where key=$1', [key])).rowCount > 0; }
   async sync(key, changes, since) {
