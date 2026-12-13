@@ -50,17 +50,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 </section>
 
 <style>
-#prompt{position:fixed;inset:0;overflow:hidden;background:#fff;touch-action:none}
+#prompt{--pbg:#fff;--pink:#111;position:fixed;inset:0;overflow:hidden;background:var(--pbg);touch-action:none}
+#prompt.dk #bar{background:rgba(20,20,23,.94);border-color:#2c2c31}
+#prompt.dk #bar button:not(#play){background:#1e1e22;border-color:#34343a;color:#eee}
+#prompt.dk .ctl{color:#9a978f}#prompt.dk .ctl b{color:#eee}
+#themeBtn{display:flex;align-items:center;gap:6px}
+#themeBtn i{width:18px;height:18px;border-radius:50%;border:1px solid #8888;font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center}
 #stage{position:absolute;inset:0;overflow:hidden}
-#text{position:absolute;left:0;right:0;margin:0 auto;will-change:transform;white-space:pre-wrap;overflow-wrap:break-word;font-weight:500;line-height:1.3;color:var(--ink)}
+#text{position:absolute;left:0;right:0;margin:0 auto;will-change:transform;white-space:pre-wrap;overflow-wrap:break-word;font-weight:500;line-height:1.3;color:var(--pink)}
 #text p{margin:0 0 .6em}
 #guide{position:absolute;left:0;right:0;height:0;border-top:2px solid rgba(230,160,0,.7);pointer-events:none}
 #guide::before,#guide::after{content:"";position:absolute;top:-9px;border:8px solid transparent}
 #guide::before{left:4px;border-left:12px solid var(--acc)}
 #guide::after{right:4px;border-right:12px solid var(--acc)}
 #fadeT,#fadeB{position:absolute;left:0;right:0;height:18%;pointer-events:none}
-#fadeT{top:0;background:linear-gradient(#fff,rgba(255,255,255,0))}
-#fadeB{bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff)}
+#fadeT{top:0;background:linear-gradient(var(--pbg),transparent)}
+#fadeB{bottom:0;background:linear-gradient(transparent,var(--pbg))}
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:30vmin;font-weight:700;color:var(--acc);pointer-events:none}
 #bar{position:absolute;left:0;right:0;bottom:0;padding:10px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:rgba(250,250,248,.95);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;transition:opacity .3s,transform .3s}
 #bar.off{opacity:0;transform:translateY(100%);pointer-events:none}
@@ -88,6 +93,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <div class="ctl">Ширина <button data-k="width" data-d="-1">−</button><b id="v-width"></b><button data-k="width" data-d="1">+</button></div>
     <div class="ctl">Строка <button data-k="line" data-d="-1">↑</button><b id="v-line"></b><button data-k="line" data-d="1">↓</button></div>
     <span class="sp"></span>
+    <button id="themeBtn" aria-label="Тема"><i>A</i><span id="themeName"></span></button>
     <button id="guideBtn" aria-label="Линия чтения">―</button>
     <button id="align" aria-label="Выравнивание">≡</button>
     <button id="mirror" aria-label="Зеркально">⇋</button>
@@ -138,7 +144,9 @@ const SAMPLE=`Привет! Это пример текста — замени е
 Размер текста, скорость и ширину колонки меняй кнопками внизу. Панель прячется во время чтения и появляется по тапу.
 
 Поверни телефон — текст перестроится под горизонтальный экран, место в тексте сохранится.`;
-const S={size:9,speed:4,width:8,line:2,align:'left',mirror:false,guide:true,text:SAMPLE};
+const S={size:9,speed:4,width:8,line:2,align:'left',mirror:false,guide:true,theme:'light',text:SAMPLE};
+const THEMES={light:{bg:'#ffffff',ink:'#111111',name:'Светлая'},dark:{bg:'#000000',ink:'#ededed',name:'Тёмная'},yellow:{bg:'#000000',ink:'#ffd60a',name:'Жёлтая'}};
+const TORDER=['light','dark','yellow'];
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -173,6 +181,11 @@ function layout(keep=true){
   ['size','speed','width','line'].forEach(k=>$('v-'+k).textContent=S[k]);
   $('mirror').style.borderColor=S.mirror?'var(--acc)':'';
   guide.style.display=S.guide?'':'none';
+  const th=THEMES[S.theme]||THEMES.light,pr=$('prompt');
+  pr.style.setProperty('--pbg',th.bg);pr.style.setProperty('--pink',th.ink);
+  pr.classList.toggle('dk',S.theme!=='light');
+  const ti=$('themeBtn').firstElementChild;ti.style.background=th.bg;ti.style.color=th.ink;
+  $('themeName').textContent=th.name;
   $('guideBtn').style.borderColor=S.guide?'var(--acc)':'';
 }
 function draw(){
@@ -219,6 +232,7 @@ document.querySelectorAll('.ctl button').forEach(b=>b.onclick=e=>{
   S[k]=Math.min(hi,Math.max(lo,S[k]+(+b.dataset.d)));save();layout();showBar(playing);
 });
 $('align').onclick=()=>{S.align=S.align==='left'?'center':'left';save();layout()};
+$('themeBtn').onclick=e=>{e.stopPropagation();S.theme=TORDER[(TORDER.indexOf(S.theme)+1)%TORDER.length];save();layout()};
 $('guideBtn').onclick=e=>{e.stopPropagation();S.guide=!S.guide;save();layout()};
 $('mirror').onclick=()=>{S.mirror=!S.mirror;save();layout()};
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('prompt').requestFullscreen()}catch(e){$('fs').disabled=true}};
