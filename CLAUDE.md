@@ -33,8 +33,7 @@ No build step, no framework; the pages depend only on Google Fonts (Golos Text, 
 Three groups: «Управление» (edit, play, mic, top, remote | speed), «Текст» (size | width | align, font & line-spacing sheet, sections), «Вид» (theme, mirror, fullscreen | reading line ↑↓, guide line, focus highlight).
 
 - ≥1600px: one row, sub-labels («Скорость», «Размер», «Ширина», «Строка») visible.
-- 1360–1599px: one row, no sub-labels.
-- 700–1359px (tablets): grid «Управление | Вид» on top, «Текст» full width below; one line per group, no sub-labels.
+- 700–1599px: one row if it fits with buttons ≥ 36px (first with the theme name, then without: `#panel.nn`), e.g. iPad 11" landscape 1180–1210px; otherwise (`#panel.two`, e.g. iPad portrait, 1024) grid «Управление | Вид» on top, «Текст» full width below. `fitBar()` picks the mode. No sub-labels.
 - <700px (phones): groups stacked, 16px between groups; one line per group.
 - All widths: the three groups sit in one card `#panel` (`#f5f5f5`, dark `#1b1b1f`, radius 14, padding 16, 24px between groups side by side, 10px under group titles). Small text button «Скрыть панель ⌄» without background (`#hidebar`, 13px) in the card's top-right corner.
 - Button size `--bs` is set by `fitBar()` in JS: starts at 42px and shrinks (min 24px) until no group row overflows. Icon buttons are square; the theme button shows its name only from 1000px.
@@ -47,7 +46,7 @@ Icons: Lucide (lucide.dev, ISC), remote icon `device-remote` from Tabler (MIT), 
 ```bash
 pip install playwright && python -m playwright install chromium
 python tests/test_core.py      # 70 checks: reading, controls, remote commands, persistence, layouts
-python tests/test_features.py  # 92 checks: markup buttons, scripts, markup, sections, focus, font/spacing, clickers, voice (fake recognizer), status, PWA files, layouts
+python tests/test_features.py  # 98 checks: markup buttons, scripts, markup, sections, focus, font/spacing, clickers, voice (fake recognizer), status, PWA files, layouts
 cd server && npm install && cd .. && python tests/test_sync.py   # 49 checks end to end with the real server: login, live sync, deletion, offline, conflicts, logout, remote list / choice / login, QR link
 ```
 

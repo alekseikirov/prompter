@@ -216,6 +216,15 @@ with sync_playwright() as p:
         check(f'layout {w}: fits', ok and bs>=24, f'btn {bs} bar {bh} grp-rows {rows}')
         print(f'  {w}x{h}: btn {bs}px, bar {bh}px, group rows {rows}')
         c.close()
+    # iPad 11" landscape (Air 1180, Pro 1194 / 1210): all three groups in one row, buttons >= 36px
+    for w,h in [(1180,820),(1194,834),(1210,834)]:
+        c=b.new_context(viewport={'width':w,'height':h},has_touch=True); c.add_init_script(INIT); q=c.new_page()
+        q.goto(PAGE); q.wait_for_timeout(150); q.fill('#txt',SCRIPT); q.click('#go'); q.wait_for_timeout(150)
+        ok=J(q,"[...document.querySelectorAll('.grp>div')].every(d=>d.scrollWidth<=d.clientWidth+1)")
+        bs=J(q,"document.getElementById('play').offsetWidth")
+        rows=J(q,"(()=>{const g=[...document.querySelectorAll('.grp')].map(x=>Math.round(x.getBoundingClientRect().top));return new Set(g).size})()")
+        check(f'iPad {w}x{h}: one row', ok and rows==1 and bs>=36, f'btn {bs} rows {rows}')
+        c.close()
     b.close()
 fails=[r for r in R if not r[1]]
 for n,ok,i in R: print(('OK  ' if ok else 'FAIL'),n,('— '+i if i and not ok else ''))

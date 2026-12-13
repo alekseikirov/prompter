@@ -163,11 +163,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
 /* desktop: one row */
 @media (min-width:900px){#bar{justify-content:center}}
-/* tablet: 2 + 1 */
-@media (min-width:700px) and (max-width:1359px){
-#panel{display:grid;gap:16px 24px;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"u v" "t t"}
-#panel>.grp:nth-child(1){grid-area:u}#panel>.grp:nth-child(2){grid-area:t}#panel>.grp:nth-child(3){grid-area:v}
-}
+/* one row if it fits (fitBar), else 2 + 1: .nn hides the theme name, .two is the grid */
+#panel.nn #themeName{display:none}#panel.nn #themeBtn{width:var(--bs,42px);min-width:var(--bs,42px);padding:0}
+#panel.two{display:grid;gap:16px 24px;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"u v" "t t"}
+#panel.two>.grp:nth-child(1){grid-area:u}#panel.two>.grp:nth-child(2){grid-area:t}#panel.two>.grp:nth-child(3){grid-area:v}
+#panel.two>.grp:nth-child(2)>div{justify-content:space-between}#panel.two>.grp:nth-child(2) .dv{margin:0}
+@media (max-width:699px){#panel>.grp:nth-child(2)>div{justify-content:space-between}#panel>.grp:nth-child(2) .dv{margin:0}}
 /* below 1600: no sub-labels */
 @media (max-width:1599px){
 .ctl .lb{display:none}
@@ -175,7 +176,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .ctl{gap:4px}.ctl b{min-width:20px}
 .dv.pre{margin:0 auto}
 }
-@media (max-width:1359px){#panel>.grp:nth-child(2)>div{justify-content:space-between}#panel>.grp:nth-child(2) .dv{margin:0}}
 @media (max-width:999px){#themeName{display:none}#themeBtn{width:var(--bs,42px);min-width:var(--bs,42px);padding:0}}
 /* phone: one card */
 @media (max-width:699px){
@@ -494,10 +494,12 @@ function render(){
 /* ---------- layout ---------- */
 function fitBar(){
   if(!inPrompt())return;
-  const rows=[...document.querySelectorAll('.grp>div')];
+  const P=$('panel'),rows=[...document.querySelectorAll('.grp>div')];
   const over=()=>rows.some(d=>d.scrollWidth>d.clientWidth+1);
-  let s=42;bar.style.setProperty('--bs',s+'px');
-  while(s>24&&over()){s--;bar.style.setProperty('--bs',s+'px')}
+  const fit=min=>{let s=42;bar.style.setProperty('--bs',s+'px');while(s>min&&over()){s--;bar.style.setProperty('--bs',s+'px')}return!over()};
+  // from 700px: one row (with theme name, then without) while buttons stay >= 36px, else the 2 + 1 grid
+  const modes=innerWidth>=700?[[],['nn'],['two']]:[[]];
+  for(const m of modes){P.classList.remove('nn','two');P.classList.add(...m);if(fit(m.includes('two')||innerWidth<700?24:36))break}
 }
 function layout(keep=true){
   const ratio=keep&&maxPos()?pos/maxPos():0;
