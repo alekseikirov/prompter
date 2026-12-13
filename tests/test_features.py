@@ -1,3 +1,4 @@
+import json
 from playwright.sync_api import sync_playwright
 import pathlib
 ROOT=pathlib.Path(__file__).resolve().parent.parent
@@ -143,6 +144,40 @@ with sync_playwright() as p:
         check('pwa: file '+f, os.path.exists(str(ROOT/f)))
     check('pwa: manifest linked', J(pg,"!!document.querySelector('link[rel=manifest]')") and J(pg,"!!document.querySelector('link[rel=apple-touch-icon]')"))
     ctx.close()
+
+    # --- markup buttons in the editor ---
+    c=b.new_context(viewport={'width':393,'height':852},has_touch=True); c.add_init_script(INIT); q=c.new_page(); ef=[]; q.on('pageerror',lambda e:ef.append(str(e)))
+    q.goto(PAGE); q.wait_for_timeout(200)
+    check('fmt: three buttons above text', J(q,"[...document.querySelectorAll('#fmt button')].map(b=>b.textContent.trim()).join('|')")=='#Раздел|Ремарка|Акцент' and J(q,"document.getElementById('fmt').getBoundingClientRect().bottom<=document.getElementById('txt').getBoundingClientRect().top"))
+    check('fmt: buttons fit in one row on phone', len(set(J(q,"[...document.querySelectorAll('#fmt button')].map(b=>Math.round(b.getBoundingClientRect().top))")))==1)
+    def setv(t,a,b2): J(q,f"(()=>{{const t=document.getElementById('txt');t.value={json.dumps(t)};t.dispatchEvent(new Event('input'));t.focus();t.setSelectionRange({a},{b2})}})()")
+    val=lambda: q.input_value('#txt')
+    sel=lambda: J(q,"[document.getElementById('txt').selectionStart,document.getElementById('txt').selectionEnd]")
+    setv('Привет, это важный момент.',12,18); q.click('[data-f="acc"]')
+    check('fmt: accent wraps selection', val()=='Привет, это *важный* момент.' and sel()==[13,19], val())
+    check('fmt: change saved', 'Привет, это *важный*' in J(q,"JSON.parse(localStorage.getItem('prompter-v1')).scripts[0].text"))
+    q.click('[data-f="acc"]')
+    check('fmt: accent again removes it', val()=='Привет, это важный момент.', val())
+    setv('Привет, это важный момент.',11,19); q.click('[data-f="note"]')
+    check('fmt: note trims spaces around selection', val()=='Привет, это [важный] момент.', val())
+    q.click('[data-f="note"]'); check('fmt: note again removes it', val()=='Привет, это важный момент.', val())
+    setv('Привет, это важный момент.',3,3); q.click('[data-f="sec"]')
+    check('fmt: section from cursor makes the line a heading', val()=='# Привет, это важный момент.', val())
+    q.click('[data-f="sec"]'); check('fmt: section again removes it', val()=='Привет, это важный момент.', val())
+    setv('Первая\nВторая\n\nТретья',2,10); q.click('[data-f="sec"]')
+    check('fmt: section over several lines', val()=='# Первая\n# Вторая\n\nТретья', val())
+    setv('раз\nдва',0,7); q.click('[data-f="note"]')
+    check('fmt: note on each line of a multi-line selection', val()=='[раз]\n[два]', val())
+    setv('текст ',6,6); q.click('[data-f="acc"]')
+    check('fmt: no selection inserts pair with cursor inside', val()=='текст **' and sel()==[7,7], val())
+    q.click('[data-f="acc"]'); check('fmt: pressing again removes the empty pair', val()=='текст ', val())
+    setv('Привет, это важный момент.',12,18); q.click('[data-f="acc"]')
+    q.keyboard.press('Control+z'); q.wait_for_timeout(50)
+    check('fmt: undo works', val()=='Привет, это важный момент.', val())
+    setv('# Начало\nПривет, это важный момент.',21,27); q.click('[data-f="acc"]'); q.click('#go'); q.wait_for_timeout(200)
+    check('fmt: result renders as accent', J(q,"document.querySelector('#text em')?.textContent")=='важный')
+    check('fmt: no JS errors', not ef, ';'.join(ef))
+    c.close()
 
     # --- remote status display ---
     c=b.new_context(viewport={'width':393,'height':852}); c.add_init_script(INIT); q=c.new_page(); e3=[]; q.on('pageerror',lambda e:e3.append(str(e)))

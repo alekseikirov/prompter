@@ -51,9 +51,15 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #syBtn.ok svg.i{color:#1a7f37}
 #syBtn.err svg.i,#syBtn.offline svg.i{color:#c1121f}
 #syBtn.busy svg.i{animation:blink 1s infinite}
-#edit .help{font-size:13px;color:var(--dim)}
-#edit .help code{font:600 13px/1 "Golos Text",sans-serif;background:var(--panel);border-radius:6px;padding:2px 5px;color:var(--ink)}
-@media (hover:hover){#edit .acts button:hover,#scBtn:hover,#syBtn:hover{background:#e7e5df}#edit #go:hover{background:#dba300}}
+#fmt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:-4px}
+#fmt button{min-height:36px;padding:0 12px;border-radius:10px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+#fmt .f-sec b{color:var(--acc);font-weight:700}
+#fmt .f-sec{font-weight:700}
+#fmt .f-note{font-style:italic;color:var(--dim)}
+#fmt .f-acc{font-weight:700;text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:3px}
+#fmt .fh{font-size:13px;color:var(--dim)}
+@media (max-width:520px){#fmt .fh{display:none}#fmt{gap:6px}#fmt button{flex:1;justify-content:center;padding:0 8px}}
+@media (hover:hover){#edit .acts button:hover,#scBtn:hover,#syBtn:hover,#fmt button:hover{background:#e7e5df}#edit #go:hover{background:#dba300}}
 @media (max-width:520px){#edit .acts{width:100%}#go{flex:1}#syLbl{display:none}#syBtn{width:44px;padding:0;justify-content:center}}
 </style>
 <section id="edit">
@@ -70,10 +76,15 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <span id="scCount"></span>
     <button id="syBtn" class="hide" aria-label="Синхронизация" title="Синхронизация"><span id="syIc"></span><span id="syLbl">Синхронизация</span></button>
   </div>
+  <div id="fmt" role="toolbar" aria-label="Разметка">
+    <button class="f-sec" data-f="sec" title="Раздел — строка начинается с #. Попадает в список «Разделы»"><b>#</b>Раздел</button>
+    <button class="f-note" data-f="note" title="Ремарка — [текст в скобках]. Мелко, не читается вслух">Ремарка</button>
+    <button class="f-acc" data-f="acc" title="Акцент — *текст в звёздочках*. Жирный с жёлтым подчёркиванием">Акцент</button>
+    <span class="fh">Выдели текст и нажми</span>
+  </div>
   <textarea id="txt" spellcheck="false" placeholder="Вставь сюда текст выступления…"></textarea>
   <div class="row">
     <span id="stat"></span>
-    <span class="help">Разметка: <code># Раздел</code> <code>[ремарка — не читать]</code> <code>*акцент*</code></span>
   </div>
 </section>
 
@@ -372,6 +383,44 @@ function edHead(){$('scTitle').textContent=titleOf(curS().text);const n=S.script
 function loadCur(){txt.value=curS().text;stat();edHead()}
 loadCur();
 txt.addEventListener('input',()=>{const c=curS();c.text=txt.value;c.t=Date.now();save();touch(c.id);stat();edHead()});
+/* markup buttons: section / note / accent for the selection (or the current line / cursor) */
+let selA=0,selB=0;
+const keepSel=()=>{if(document.activeElement===txt){selA=txt.selectionStart;selB=txt.selectionEnd}};
+['select','keyup','mouseup','input','focus'].forEach(ev=>txt.addEventListener(ev,keepSel));
+document.addEventListener('selectionchange',keepSel);
+function putText(a,b,str,sa,sb){
+  // execCommand keeps the native undo; setRangeText is the fallback
+  txt.focus();txt.setSelectionRange(a,b);
+  let ok=false;try{ok=document.execCommand('insertText',false,str)}catch(e){}
+  if(!ok||txt.value.slice(a,a+str.length)!==str){txt.setRangeText(str,a,b,'end');txt.dispatchEvent(new Event('input',{bubbles:true}))}
+  txt.setSelectionRange(sa,sb);keepSel();
+}
+function fmt(kind){
+  const v=txt.value;let a=Math.min(selA,v.length),b=Math.min(selB,v.length);
+  if(kind==='sec'){
+    const ls=v.lastIndexOf('\n',a-1)+1;let le=v.indexOf('\n',b>a&&v[b-1]==='\n'?b-1:b);if(le<0)le=v.length;
+    const lines=v.slice(ls,le).split('\n'),full=lines.filter(l=>l.trim());
+    const on=full.length&&full.every(l=>/^\s*#/.test(l));
+    const out=lines.map(l=>!l.trim()?l:on?l.replace(/^\s*#+\s*/,''):'# '+l.replace(/^\s*#+\s*/,'').trim()).join('\n');
+    putText(ls,le,out,ls,ls+out.length);return;
+  }
+  const [o,c]=kind==='note'?['[',']']:['*','*'];
+  while(a<b&&/\s/.test(v[a]))a++;while(b>a&&/\s/.test(v[b-1]))b--;
+  const sel=v.slice(a,b),wrapped=t=>t.length>=2&&t[0]===o&&t[t.length-1]===c;
+  if(sel.includes('\n')){
+    const lines=sel.split('\n'),full=lines.filter(l=>l.trim()),on=full.every(l=>wrapped(l.trim()));
+    const out=lines.map(l=>{const t=l.trim();if(!t)return l;const i=l.indexOf(t);return l.slice(0,i)+(on?t.slice(1,-1):o+t+c)+l.slice(i+t.length)}).join('\n');
+    putText(a,b,out,a,a+out.length);return;
+  }
+  if(wrapped(sel))putText(a,b,sel.slice(1,-1),a,b-2);
+  else if(v[a-1]===o&&v[b]===c)putText(a-1,b+1,sel,a-1,b-1);
+  else putText(a,b,o+sel+c,a+1,b+1);
+}
+document.querySelectorAll('#fmt button').forEach(btn=>{
+  btn.addEventListener('pointerdown',e=>e.preventDefault()); // keep focus and selection in the text
+  btn.addEventListener('mousedown',e=>e.preventDefault());
+  btn.addEventListener('click',()=>fmt(btn.dataset.f));
+});
 $('clear').onclick=()=>{txt.value='';const c=curS();c.text='';c.t=Date.now();save();touch(c.id);stat();edHead();txt.focus()};
 
 const fmtDate=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})};
