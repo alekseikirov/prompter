@@ -93,10 +93,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 }
 @media (min-width:900px){#bar{justify-content:center}}
 #panel{display:contents}
-@media (max-width:1439px){.grp>div{flex-wrap:wrap!important;row-gap:10px}.ctl.own{flex-basis:100%}.dv.pre{display:none}.ctl.own .lb{display:inline!important;min-width:64px}}
+@media (max-width:1459px){.grp>div{flex-wrap:wrap!important;row-gap:10px}.ctl.own{flex-basis:100%}.dv.pre{display:none}.ctl.own .lb{display:inline!important;min-width:64px}}
+#bar button{height:42px;min-height:42px}
+#bar button:not(#themeBtn){width:42px;min-width:42px;padding:0}
+@media (max-width:699px){.ctl.own .lb{display:none!important}}
 .dv{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 #prompt.dk .dv{background:#34343a}
-@media (min-width:700px) and (max-width:1439px){
+@media (min-width:700px) and (max-width:1459px){
 #panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"u v" "t t";gap:6px;width:100%}
 #panel>.grp:nth-child(1){grid-area:u}#panel>.grp:nth-child(2){grid-area:t}#panel>.grp:nth-child(3){grid-area:v}
 .grp>div{flex-wrap:nowrap}
