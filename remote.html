@@ -8,11 +8,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Пульт">
 <meta name="theme-color" content="#ffffff">
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="remote-icon.png">
+<link rel="icon" href="remote-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Icons: Lucide (lucide.dev), ISC license -->
 <style>
 :root{--bg:#fff;--ink:#111;--dim:#6b6860;--panel:#f2f1ed;--line:#dcdad3;--acc:#f2b400}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 main{height:100%;display:flex;flex-direction:column;gap:10px;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));max-width:520px;margin:0 auto}
@@ -20,19 +22,30 @@ header{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 h1{font-size:28px;line-height:1.05;margin:0}
 #st{font-size:14px;color:var(--dim)}
 #st.ok{color:#1a7f37}#st.err{color:#c1121f}
+.card{background:#f1f1f1;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card .top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.card .ttl{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;background:#fff;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#9a978f}
+.pill.play i{background:#1a7f37}.pill.voice i{background:#d92d20}.pill.cd i{background:var(--acc)}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}
+.meta b{color:var(--ink);font-weight:600}
+.bar{height:6px;border-radius:3px;background:#dedcd5;overflow:hidden}
+.bar div{height:100%;width:0;background:var(--acc);transition:width .5s}
+#off{font-size:14px;color:var(--dim)}
 .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr 1fr 1fr;gap:10px}
-button{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:18px;font-size:20px;min-height:64px;cursor:pointer;transition:transform .08s,background .08s}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:18px;font-size:20px;min-height:56px;cursor:pointer;transition:transform .08s,background .08s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 button:active{transform:scale(.97);background:#e6e4dd}
-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 button.row{flex-direction:row;gap:10px}
-.ic{display:flex;gap:14px}
-button svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-button svg.t{width:56px;height:56px}
 button small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
-#toggle small{color:#3a2f00}
-#toggle{grid-column:1/-1;background:var(--acc);border:0;font-size:30px}
+button svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#toggle{grid-column:1/-1;background:var(--acc);border:0}
 #toggle:active{background:#dba300}
+#toggle svg{width:56px;height:56px}
+#toggle small{color:#3a2f00}
+.ic{display:flex;gap:14px}
 .wide{grid-column:1/-1}
+.dimmed{opacity:.4}
 #none{flex:1;display:grid;place-items:center;text-align:center;color:var(--dim);padding:20px}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -42,59 +55,74 @@ button small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
 <main>
   <header><h1>Пульт</h1><span id="st">Готов</span></header>
   <div id="none" class="hide">Открой пульт по QR-коду: на суфлёре нажми «Пульт».</div>
+  <section class="card" id="card">
+    <div class="top"><span class="ttl" id="ttl">Суфлёр</span><span class="pill" id="pill"><i></i><span id="stt">Ждём суфлёр…</span></span></div>
+    <div class="bar"><div id="pr"></div></div>
+    <div class="meta"><span>Скорость <b id="spd">—</b></span><span>Текст <b id="sz">—</b></span><span>Осталось <b id="rem">—</b></span></div>
+    <div id="off" class="hide">Суфлёр пока не ответил. Открой его на втором телефоне и нажми там «Пульт».</div>
+  </section>
   <div class="grid" id="grid">
-    <button id="toggle" data-c="toggle" aria-label="Старт или пауза">
-      <span class="ic"><svg class="t" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg><svg class="t" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg></span>
-      <small>Старт / пауза</small>
-    </button>
-    <button data-c="slower" aria-label="Медленнее">
-      <span class="ic"><svg viewBox="0 0 24 24"><path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4z" /><path d="M4.82 7.9 8 10" /><path d="M15.18 7.9 12 10" /><path d="M16.93 10H20a2 2 0 0 1 0 4H2" /></svg></span>
-      <small>Медленнее</small>
-    </button>
-    <button data-c="faster" aria-label="Быстрее">
-      <span class="ic"><svg viewBox="0 0 24 24"><path d="M13 16a3 3 0 0 1 2.24 5" /><path d="M18 12h.01" /><path d="M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3" /><path d="M20 8.54V4a2 2 0 1 0-4 0v3" /><path d="M7.612 12.524a3 3 0 1 0-1.6 4.3" /></svg></span>
-      <small>Быстрее</small>
-    </button>
-    <button data-c="back" aria-label="Назад на 3 строки">
-      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 12 18z" /><path d="M22 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 22 18z" /></svg></span>
-      <small>Назад</small>
-    </button>
-    <button data-c="fwd" aria-label="Вперёд на 3 строки">
-      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z" /><path d="M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z" /></svg></span>
-      <small>Вперёд</small>
-    </button>
-    <button data-c="smaller" aria-label="Текст меньше">
-      <span class="ic"><svg viewBox="0 0 24 24"><path d="m14 12 4 4 4-4" /><path d="M18 16V7" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg></span>
-      <small>Текст меньше</small>
-    </button>
-    <button data-c="bigger" aria-label="Текст больше">
-      <span class="ic"><svg viewBox="0 0 24 24"><path d="m14 11 4-4 4 4" /><path d="M18 16V7" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg></span>
-      <small>Текст больше</small>
-    </button>
-    <button class="wide row" data-c="top" aria-label="В начало">
-      <span class="ic"><svg viewBox="0 0 24 24"><path d="M5 3h14" /><path d="m18 13-6-6-6 6" /><path d="M12 7v14" /></svg></span>
-      <small>В начало</small>
-    </button>
+    <button id="toggle" data-c="toggle" aria-label="Старт или пауза"><span class="ic" id="tgIc"><svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg></span><small id="tgLbl">Старт / пауза</small></button>
+    <button data-c="slower" aria-label="Медленнее" class="spdb"><span class="ic"><svg viewBox="0 0 24 24"><path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4z" /><path d="M4.82 7.9 8 10" /><path d="M15.18 7.9 12 10" /><path d="M16.93 10H20a2 2 0 0 1 0 4H2" /></svg></span><small>Медленнее</small></button>
+    <button data-c="faster" aria-label="Быстрее" class="spdb"><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 16a3 3 0 0 1 2.24 5" /><path d="M18 12h.01" /><path d="M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3" /><path d="M20 8.54V4a2 2 0 1 0-4 0v3" /><path d="M7.612 12.524a3 3 0 1 0-1.6 4.3" /></svg></span><small>Быстрее</small></button>
+    <button data-c="back" aria-label="Назад на 3 строки"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 12 18z" /><path d="M22 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 22 18z" /></svg></span><small>Назад</small></button>
+    <button data-c="fwd" aria-label="Вперёд на 3 строки"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z" /><path d="M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z" /></svg></span><small>Вперёд</small></button>
+    <button data-c="smaller" aria-label="Текст меньше"><span class="ic"><svg viewBox="0 0 24 24"><path d="m14 12 4 4 4-4" /><path d="M18 16V7" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg></span><small>Текст меньше</small></button>
+    <button data-c="bigger" aria-label="Текст больше"><span class="ic"><svg viewBox="0 0 24 24"><path d="m14 11 4-4 4 4" /><path d="M18 16V7" /><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /><path d="M3.304 13h6.392" /></svg></span><small>Текст больше</small></button>
+    <button class="wide row" data-c="top" aria-label="В начало"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 3h14" /><path d="m18 13-6-6-6 6" /><path d="M12 7v14" /></svg></span><small>В начало</small></button>
   </div>
 </main>
 <script>
 {
 const $=id=>document.getElementById(id);
 const KEY='remote-topic';
+const IPLAY='<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>',IPAUSE='<svg viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg>';
 let topic=decodeURIComponent(location.hash.slice(1));
 try{if(topic)localStorage.setItem(KEY,topic);else topic=localStorage.getItem(KEY)||''}catch(e){}
-if(!/^sfl-[a-z0-9]{8,}$/.test(topic)){$('grid').classList.add('hide');$('none').classList.remove('hide')}
+const ok=/^sfl-[a-z0-9]{8,}$/.test(topic);
+if(!ok){$('grid').classList.add('hide');$('card').classList.add('hide');$('none').classList.remove('hide')}
 const st=$('st');let t=0;
-const names={toggle:'старт / пауза',slower:'медленнее',faster:'быстрее',back:'назад',fwd:'вперёд',smaller:'текст −',bigger:'текст +',top:'в начало'};
+const names={toggle:'старт / пауза',slower:'медленнее',faster:'быстрее',back:'назад',fwd:'вперёд',smaller:'текст −',bigger:'текст +',top:'в начало',status:'статус'};
 function show(txt,cls){st.textContent=txt;st.className=cls||'';clearTimeout(t);t=setTimeout(()=>{st.textContent='Готов';st.className=''},1800)}
-async function send(c){
+async function send(c,quiet){
   try{
     const r=await fetch('https://ntfy.sh/'+topic,{method:'POST',body:c});
+    if(quiet)return;
     if(r.status===429)show('Лимит сообщений, подожди','err');
     else show(r.ok?'✓ '+names[c]:'Ошибка '+r.status,r.ok?'ok':'err');
-  }catch(e){show('Нет связи','err')}
+  }catch(e){if(!quiet)show('Нет связи','err')}
 }
 document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>send(b.dataset.c)));
+
+/* status from the prompter */
+let S=null,seen=0;
+const mmss=s=>s==null?'—':`${Math.floor(s/60)}:${String(Math.max(0,Math.round(s%60))).padStart(2,'0')}`;
+function paint(){
+  if(!S)return;
+  const lbl={play:'Идёт',voice:'Слушает голос',cd:'Отсчёт',pause:'Пауза'}[S.st]||'Пауза';
+  $('pill').className='pill '+S.st;$('stt').textContent=lbl;
+  $('ttl').textContent=S.t||'Суфлёр';
+  $('spd').textContent=S.v?'голос':S.s;$('sz').textContent=S.z;
+  $('pr').style.width=(S.pr||0)+'%';
+  let rem=S.rem;if((S.st==='play')&&rem!=null)rem=Math.max(0,rem-(Date.now()-S.at)/1000);
+  $('rem').textContent=mmss(rem);
+  const running=S.st==='play'||S.st==='voice'||S.st==='cd';
+  $('tgIc').innerHTML=running?IPAUSE:IPLAY;$('tgLbl').textContent=running?'Пауза':'Старт';
+  document.querySelectorAll('.spdb').forEach(b=>b.classList.toggle('dimmed',!!S.v));
+  $('off').classList.add('hide');
+}
+function take(m){try{const d=JSON.parse(m);if(d&&d.st){S=d;seen=Date.now();paint()}}catch(e){}}
+setInterval(()=>{if(S&&S.st==='play')paint();if(ok&&!S&&Date.now()-boot>6000)$('off').classList.remove('hide')},1000);
+const boot=Date.now();
+if(ok){
+  fetch('https://ntfy.sh/'+topic+'-s/json?poll=1&since=10m').then(r=>r.text()).then(tx=>{
+    const ls=tx.trim().split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
+    if(ls.length&&!S)take(ls[ls.length-1].message);
+  }).catch(()=>{});
+  try{const ev=new EventSource('https://ntfy.sh/'+topic+'-s/sse');ev.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='message')take(m.message)}catch(_){}}}catch(e){}
+  send('status',true);
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
 </body>
