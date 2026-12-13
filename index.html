@@ -180,7 +180,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #qr{display:grid;place-items:center;margin:14px auto;width:220px;height:220px}
 #qr img,#qr canvas{width:220px!important;height:220px!important}
 #rmLink{font-size:13px;overflow-wrap:anywhere}
-#rm .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#rm .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+#rm .btns button{padding:0 6px;font-size:15px;white-space:nowrap}
+@media (max-width:380px){#rm .box{padding:18px 14px}#rm .btns{gap:6px}#rm .btns button{font-size:14px;padding:0 4px}}
+@media (max-width:340px){#rm .btns button{font-size:13px;padding:0 2px}}
 #rmClose{background:var(--acc);border:0;font-weight:700}
 #rmState{font-weight:600;color:var(--ink)!important}
 </style>
@@ -192,7 +195,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <p id="rmLink"></p>
     <p id="rmState">Подключаюсь…</p>
     <div class="btns">
-      <button id="rmCopy">Скопировать ссылку</button>
+      <button id="rmCopy">Копировать</button>
       <button id="rmNew">Новый код</button>
       <button id="rmClose">Готово</button>
     </div>
@@ -388,7 +391,7 @@ function openRm(e){e&&e.stopPropagation();if(playing)stop();drawQR();$('rm').cla
 $('remoteBtn').onclick=openRm;
 $('remoteBtn2').onclick=openRm;
 $('rmClose').onclick=()=>$('rm').classList.add('hide');
-$('rmCopy').onclick=async()=>{try{await navigator.clipboard.writeText(remoteUrl());$('rmCopy').textContent='Скопировано'}catch(e){$('rmCopy').textContent='Не вышло'}setTimeout(()=>$('rmCopy').textContent='Скопировать ссылку',1500)};
+$('rmCopy').onclick=async()=>{try{await navigator.clipboard.writeText(remoteUrl());$('rmCopy').textContent='Скопировано'}catch(e){$('rmCopy').textContent='Не вышло'}setTimeout(()=>$('rmCopy').textContent='Копировать',1500)};
 $('rmNew').onclick=()=>{topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}catch(e){}setConn(false);connect();drawQR()};
 connect();
 }
