@@ -30,14 +30,15 @@ No build step, no framework; the pages depend only on Google Fonts (Golos Text, 
 
 ## Panel layout (reading screen)
 
-Three groups: «Управление» (edit, play, mic, top, remote | speed; small hide-panel chevron in the group title), «Текст» (size | width | align, font & line-spacing sheet, sections), «Вид» (theme, mirror, fullscreen | reading line ↑↓, guide line, focus highlight).
+Three groups: «Управление» (edit, play, mic, top, remote | speed), «Текст» (size | width | align, font & line-spacing sheet, sections), «Вид» (theme, mirror, fullscreen | reading line ↑↓, guide line, focus highlight).
 
 - ≥1600px: one row, sub-labels («Скорость», «Размер», «Ширина», «Строка») visible.
 - 1360–1599px: one row, no sub-labels.
 - 700–1359px (tablets): grid «Управление | Вид» on top, «Текст» full width below; one line per group, no sub-labels.
-- <700px (phones): one card `#f5f5f5`, radius 14, padding 16, 16px between groups, 10px under group titles; one line per group.
+- <700px (phones): groups stacked, 16px between groups; one line per group.
+- All widths: the three groups sit in one card `#panel` (`#f5f5f5`, dark `#1b1b1f`, radius 14, padding 16, 24px between groups side by side, 10px under group titles). Small white text button «Скрыть панель ⌄» (`#hidebar`, 28px high, radius 8, 13px) in the card's top-right corner.
 - Button size `--bs` is set by `fitBar()` in JS: starts at 42px and shrinks (min 24px) until no group row overflows. Icon buttons are square; the theme button shows its name only from 1000px.
-- Group background `#f5f5f5` (dark themes `#1b1b1f`); buttons white, border `#ebebeb`, radius 11; steppers (speed, size, width, line: `span.stpr` around − value +) background `#ebebeb` (dark `#2a2a30`), radius 12, panel background is a gradient to the theme color with `backdrop-filter: blur(2px)` and a masked top edge.
+- Buttons white, border `#ebebeb`, radius 11; steppers (speed, size, width, line: `span.stpr` around − value +) background `#ebebeb` (dark `#2a2a30`), radius 12, panel background is a gradient to the theme color with `backdrop-filter: blur(2px)` and a masked top edge.
 
 Icons: Lucide (lucide.dev, ISC), remote icon `device-remote` from Tabler (MIT), inlined as SVG.
 
