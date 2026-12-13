@@ -96,7 +96,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @media (max-width:1459px){.grp>div{flex-wrap:wrap!important;row-gap:10px}.ctl.own{flex-basis:100%}.dv.pre{display:none}.ctl.own .lb{display:inline!important;min-width:64px}}
 #bar button{height:42px;min-height:42px}
 #bar button:not(#themeBtn){width:42px;min-width:42px;padding:0}
-@media (max-width:699px){.ctl.own .lb{display:none!important}}
+@media (max-width:699px){
+.ctl.own .lb{display:none!important}
+#bar{--bs:min(42px,calc((100vw - 121px) / 7))}
+#bar button,#bar button:not(#themeBtn){width:var(--bs);height:var(--bs);min-width:var(--bs);min-height:var(--bs);padding:0}
+#themeName{display:none}
+.grp>div{flex-wrap:nowrap!important;gap:6px!important;justify-content:space-between}
+.ctl{gap:4px}.ctl b{min-width:20px}
+.ctl.own{flex-basis:auto!important}
+.dv.pre{display:block!important}
+#play svg{width:24px;height:24px}
+}
 .dv{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 #prompt.dk .dv{background:#34343a}
 @media (min-width:700px) and (max-width:1459px){
