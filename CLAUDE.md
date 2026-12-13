@@ -35,9 +35,9 @@ Three groups: «Управление» (edit, play, mic, top, remote | speed; sm
 - ≥1600px: one row, sub-labels («Скорость», «Размер», «Ширина», «Строка») visible.
 - 1360–1599px: one row, no sub-labels.
 - 700–1359px (tablets): grid «Управление | Вид» on top, «Текст» full width below; one line per group, no sub-labels.
-- <700px (phones): one card `#f1f1f1`, radius 14, padding 16, 16px between groups, 10px under group titles; one line per group.
+- <700px (phones): one card `#f5f5f5`, radius 14, padding 16, 16px between groups, 10px under group titles; one line per group.
 - Button size `--bs` is set by `fitBar()` in JS: starts at 42px and shrinks (min 24px) until no group row overflows. Icon buttons are square; the theme button shows its name only from 1000px.
-- Group background `#f1f1f1` (dark themes `#1b1b1f`), panel background is a gradient to the theme color with `backdrop-filter: blur(2px)` and a masked top edge.
+- Group background `#f5f5f5` (dark themes `#1b1b1f`); buttons white, border `#ebebeb`, radius 11; steppers (speed, size, width, line: `span.stpr` around − value +) background `#ebebeb` (dark `#2a2a30`), radius 12, panel background is a gradient to the theme color with `backdrop-filter: blur(2px)` and a masked top edge.
 
 Icons: Lucide (lucide.dev, ISC), remote icon `device-remote` from Tabler (MIT), inlined as SVG.
 

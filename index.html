@@ -119,14 +119,16 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;max-height:75%;overflow-y:auto;padding:28px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:linear-gradient(to bottom,transparent,var(--pbg) 55%);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 28px);mask-image:linear-gradient(to bottom,transparent,#000 28px);transition:opacity .3s,transform .3s}
 #bar.off{opacity:0;transform:translateY(100%);pointer-events:none}
 #panel{display:contents}
-.grp{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:#f1f1f1}
+.grp{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:#f5f5f5}
 .gt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:18px}
 .gt span{font-size:14px;line-height:18px;font-weight:600;color:var(--dim)}
 .grp>div{display:flex;gap:8px;align-items:center}
 .ctl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
 .ctl b{color:var(--ink);font-weight:600;min-width:24px;text-align:center;font-size:15px}
 .dv{width:1px;align-self:stretch;background:var(--line);margin:0 4px;flex:none}
-#bar button{color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--bs,42px);min-height:var(--bs,42px);transition:background .15s,border-color .15s,transform .08s,opacity .15s}
+.stpr{display:inline-flex;align-items:center;border-radius:12px;background:#ebebeb;flex:none}
+.stpr b{min-width:32px!important;padding:0 6px}
+#bar button{color:var(--ink);background:#fff;border-color:#ebebeb;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--bs,42px);min-height:var(--bs,42px);transition:background .15s,border-color .15s,transform .08s,opacity .15s}
 #bar button:not(#themeBtn){width:var(--bs,42px);min-width:var(--bs,42px);padding:0}
 #themeBtn{padding:0 10px}
 #bar button:active{transform:scale(.95)}
@@ -144,7 +146,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @keyframes blink{50%{opacity:.2}}
 #prompt.voice .spd button{opacity:.35}
 @media (hover:hover){
-#bar button:hover{background:#e7e5df;border-color:#c9c6bd}
+#bar button:hover{background:#fafafa;border-color:#d6d6d6}
 #bar #play:hover{background:#dba300!important}
 }
 /* dark themes */
@@ -155,6 +157,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #prompt.dk #bar button.on:not(#play){border-color:var(--acc)}
 #prompt.dk #micBtn.rec{border-color:#ff5a4d;color:#ff5a4d}
 #prompt.dk .dv{background:#34343a}
+#prompt.dk .stpr{background:#2a2a30}
 @media (hover:hover){#prompt.dk #bar button:not(#play):hover{background:#2a2a30;border-color:#4a4a52}}
 
 /* desktop: one row */
@@ -175,7 +178,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @media (max-width:999px){#themeName{display:none}#themeBtn{width:var(--bs,42px);min-width:var(--bs,42px);padding:0}}
 /* phone: one card */
 @media (max-width:699px){
-#panel{display:flex;flex-direction:column;gap:16px;width:100%;padding:16px;border-radius:14px;background:#f1f1f1}
+#panel{display:flex;flex-direction:column;gap:16px;width:100%;padding:16px;border-radius:14px;background:#f5f5f5}
 #panel .grp{background:none!important;padding:0;border-radius:0;gap:10px}
 #prompt.dk #panel{background:#1b1b1f}
 #play svg.i{width:24px;height:24px}
@@ -242,12 +245,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <button id="top" aria-label="В начало" title="В начало"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/></svg></button>
       <button id="remoteBtn" aria-label="Пульт" title="Пульт"><svg class="i" viewBox="0 0 24 24"><path d="M10 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M7 5a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -14"/><path d="M12 3v2"/><path d="M10 15v.01"/><path d="M10 18v.01"/><path d="M14 18v.01"/><path d="M14 15v.01"/></svg></button>
       <i class="dv pre"></i>
-      <div class="ctl spd"><span class="lb">Скорость</span><button data-k="speed" data-d="-1" aria-label="Медленнее"><svg class="i" viewBox="0 0 24 24"><path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4z"/><path d="M4.82 7.9 8 10"/><path d="M15.18 7.9 12 10"/><path d="M16.93 10H20a2 2 0 0 1 0 4H2"/></svg></button><b id="v-speed"></b><button data-k="speed" data-d="1" aria-label="Быстрее"><svg class="i" viewBox="0 0 24 24"><path d="M13 16a3 3 0 0 1 2.24 5"/><path d="M18 12h.01"/><path d="M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3"/><path d="M20 8.54V4a2 2 0 1 0-4 0v3"/><path d="M7.612 12.524a3 3 0 1 0-1.6 4.3"/></svg></button></div>
+      <div class="ctl spd"><span class="lb">Скорость</span><span class="stpr"><button data-k="speed" data-d="-1" aria-label="Медленнее"><svg class="i" viewBox="0 0 24 24"><path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4z"/><path d="M4.82 7.9 8 10"/><path d="M15.18 7.9 12 10"/><path d="M16.93 10H20a2 2 0 0 1 0 4H2"/></svg></button><b id="v-speed"></b><button data-k="speed" data-d="1" aria-label="Быстрее"><svg class="i" viewBox="0 0 24 24"><path d="M13 16a3 3 0 0 1 2.24 5"/><path d="M18 12h.01"/><path d="M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3"/><path d="M20 8.54V4a2 2 0 1 0-4 0v3"/><path d="M7.612 12.524a3 3 0 1 0-1.6 4.3"/></svg></button></span></div>
     </div></div>
     <div class="grp"><header class="gt"><span>Текст</span></header><div>
-      <div class="ctl"><span class="lb">Размер</span><button data-k="size" data-d="-1" aria-label="Меньше"><svg class="i" viewBox="0 0 24 24"><path d="m14 12 4 4 4-4"/><path d="M18 16V7"/><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M3.304 13h6.392"/></svg></button><b id="v-size"></b><button data-k="size" data-d="1" aria-label="Больше"><svg class="i" viewBox="0 0 24 24"><path d="m14 11 4-4 4 4"/><path d="M18 16V7"/><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M3.304 13h6.392"/></svg></button></div>
+      <div class="ctl"><span class="lb">Размер</span><span class="stpr"><button data-k="size" data-d="-1" aria-label="Меньше"><svg class="i" viewBox="0 0 24 24"><path d="m14 12 4 4 4-4"/><path d="M18 16V7"/><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M3.304 13h6.392"/></svg></button><b id="v-size"></b><button data-k="size" data-d="1" aria-label="Больше"><svg class="i" viewBox="0 0 24 24"><path d="m14 11 4-4 4 4"/><path d="M18 16V7"/><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M3.304 13h6.392"/></svg></button></span></div>
       <i class="dv pre"></i>
-      <div class="ctl"><span class="lb">Ширина</span><button data-k="width" data-d="-1" aria-label="Уже"><svg class="i" viewBox="0 0 24 24"><path d="M12 10V8"/><path d="M12 16v-2"/><path d="M12 22v-2"/><path d="M12 4V2"/><path d="M16 12h6"/><path d="m19 15-3-3 3-3"/><path d="M2 12h6"/><path d="m5 15 3-3-3-3"/></svg></button><b id="v-width"></b><button data-k="width" data-d="1" aria-label="Шире"><svg class="i" viewBox="0 0 24 24"><path d="M12 10V8"/><path d="M12 16v-2"/><path d="M12 22v-2"/><path d="M12 4V2"/><path d="m19 15 3-3-3-3"/><path d="M22 12h-6"/><path d="m5 15-3-3 3-3"/><path d="M8 12H2"/></svg></button></div>
+      <div class="ctl"><span class="lb">Ширина</span><span class="stpr"><button data-k="width" data-d="-1" aria-label="Уже"><svg class="i" viewBox="0 0 24 24"><path d="M12 10V8"/><path d="M12 16v-2"/><path d="M12 22v-2"/><path d="M12 4V2"/><path d="M16 12h6"/><path d="m19 15-3-3 3-3"/><path d="M2 12h6"/><path d="m5 15 3-3-3-3"/></svg></button><b id="v-width"></b><button data-k="width" data-d="1" aria-label="Шире"><svg class="i" viewBox="0 0 24 24"><path d="M12 10V8"/><path d="M12 16v-2"/><path d="M12 22v-2"/><path d="M12 4V2"/><path d="m19 15 3-3-3-3"/><path d="M22 12h-6"/><path d="m5 15-3-3 3-3"/><path d="M8 12H2"/></svg></button></span></div>
       <i class="dv"></i>
       <div class="ctl">
       <button id="align" aria-label="Выравнивание" title="Выравнивание"><svg class="i" viewBox="0 0 24 24"><path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/></svg></button>
@@ -260,7 +263,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <button id="mirror" aria-label="Зеркально" title="Зеркально"><svg class="i" viewBox="0 0 24 24"><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/><path d="M4 12H2"/><path d="M7.298 20.288A1 1 0 0 0 8 22h8a1 1 0 0 0 .703-1.712l-3.991-3.99a1 1 0 0 0-1.424-.001z"/><path d="M7.298 3.712A1 1 0 0 1 8 2h8a1 1 0 0 1 .703 1.712l-3.991 3.99a1 1 0 0 1-1.424.001z"/></svg></button>
       <button id="fs" aria-label="Во весь экран" title="Во весь экран"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
       <i class="dv pre"></i>
-      <div class="ctl"><span class="lb">Строка</span><button data-k="line" data-d="-1" aria-label="Строку выше"><svg class="i" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button><b id="v-line"></b><button data-k="line" data-d="1" aria-label="Строку ниже"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button id="guideBtn" aria-label="Линия чтения" title="Линия чтения"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="focusBtn" aria-label="Подсветка строки" title="Подсветка строки"><svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></button></div>
+      <div class="ctl"><span class="lb">Строка</span><span class="stpr"><button data-k="line" data-d="-1" aria-label="Строку выше"><svg class="i" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button><b id="v-line"></b><button data-k="line" data-d="1" aria-label="Строку ниже"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></span><button id="guideBtn" aria-label="Линия чтения" title="Линия чтения"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="focusBtn" aria-label="Подсветка строки" title="Подсветка строки"><svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></button></div>
     </div></div>
   </div></div>
 </section>
