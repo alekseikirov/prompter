@@ -123,6 +123,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #micBtn.rec{border-color:#d92d20;color:#d92d20}
 #micBtn.rec::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#d92d20;margin:-22px -22px 0 0;animation:blink 1s infinite}
 #micBtn{position:relative}
+#remoteBtn,#remoteBtn2{position:relative}
+#remoteBtn.live::after,#remoteBtn2.live::after{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#1a7f37;box-shadow:0 0 0 2px var(--panel)}
+#prompt.dk #remoteBtn.live::after{background:#3fb950;box-shadow:0 0 0 2px #1e1e22}
 @keyframes blink{50%{opacity:.2}}
 #prompt.voice .spd button{opacity:.35}
 @media (hover:hover){
@@ -655,7 +658,7 @@ let topic='';try{topic=localStorage.getItem(TKEY)||''}catch(e){}
 if(!topic){topic='sfl-'+rid();try{localStorage.setItem(TKEY,topic)}catch(e){}}
 const baseUrl=()=>location.href.split('#')[0].split('?')[0];
 const remoteUrl=()=>new URL('remote.html',baseUrl()).href+'#'+topic;
-let ws=null,wsTry=0,wsTimer=0,remotes=0,remoteOn=false;
+let ws=null,wsTry=0,wsTimer=0,remotes=0,rSeen=0,remoteOn=false;
 const wsUp=()=>!!ws&&ws.readyState===1;
 function wsSend(o){if(wsUp()){ws.send(JSON.stringify(o));return true}return false}
 function wsOpen(){
@@ -666,7 +669,12 @@ function wsOpen(){
   me.onmessage=e=>{
     let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='cmd')cmd(String(m.c));
-    else if(m.t==='peers'){const was=remotes;remotes=m.remotes|0;remoteOn=remotes>0;setConn();if(remotes>was)pubNow()}
+    else if(m.t==='peers'){
+      const was=remotes;remotes=m.remotes|0;remoteOn=remotes>0;setConn();if(remotes>was)pubNow();
+      // remotes seen in the last peers message: our own reconnects to the server don't count as a remote coming or going
+      if(inPrompt()&&!playing&&!cd){if(remotes>0&&!rSeen)toast('Пульт подключён');else if(!remotes&&rSeen)toast('Пульт отключился')}
+      rSeen=remotes;
+    }
     else if(m.t==='changed')syncSoon(50);
   };
   me.onclose=()=>{if(ws!==me)return;ws=null;remotes=0;remoteOn=false;setConn();wsLater()};
@@ -677,8 +685,9 @@ setInterval(()=>wsSend({t:'ping'}),25000);
 addEventListener('online',()=>{wsTry=0;wsOpen();syncSoon(100)});
 addEventListener('offline',()=>{if(Y.key){yState='offline';ySet()}});
 function setConn(){
-  const on=wsUp();
-  $('remoteBtn').classList.toggle('on',on&&remotes>0);$('remoteBtn2').style.borderColor=on&&remotes>0?'var(--acc)':'';
+  const on=wsUp(),live=on&&remotes>0;
+  $('remoteBtn').classList.toggle('on',live);$('remoteBtn2').style.borderColor=live?'var(--acc)':'';
+  ['remoteBtn','remoteBtn2'].forEach(id=>{const b=$(id);b.classList.toggle('live',live);b.title=live?'Пульт подключён':'Пульт';b.setAttribute('aria-label',b.title)});
   $('rmState').textContent=!SRV?'Сервер не настроен':!on?'Подключаюсь к серверу…':remotes?'Пульт подключён — можно управлять':'Prompter на связи — открой пульт';
 }
 function bump(k,d){const[lo,hi]=LIM[k];S[k]=Math.min(hi,Math.max(lo,S[k]+d));save();layout()}
