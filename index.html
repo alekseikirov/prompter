@@ -95,6 +95,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #panel{display:contents}
 .dv{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 #prompt.dk .dv{background:#34343a}
+@media (min-width:700px) and (max-width:1399px){
+#panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+.grp>div{flex-wrap:nowrap}
+.grp>div:has(.dv){justify-content:space-between}
+}
+@media (min-width:700px) and (max-width:1179px){.ctl .lb{display:none}}
 @media (max-width:699px){
 #panel{display:flex;flex-direction:column;gap:16px;width:100%;padding:16px;border-radius:14px;background:#f1f1f1}
 #prompt.dk #panel{background:#1b1b1f}
